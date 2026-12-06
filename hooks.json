@@ -1,0 +1,11 @@
+{
+  "autocompact-monitor": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 ./scripts/check_context.py",
+        "timeout": 10
+      }
+    ]
+  }
+}

@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Autocompact Settings</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ac-bg-primary: #ffffff;
+        --ac-bg-secondary: #f6f8fa;
+        --ac-text-primary: #1f2328;
+        --ac-text-secondary: #59636e;
+        --ac-border-primary: #d0d7de;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ac-bg-primary: #0d1117;
+          --ac-bg-secondary: #161b22;
+          --ac-text-primary: #e6edf3;
+          --ac-text-secondary: #8b949e;
+          --ac-border-primary: #30363d;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 16px;
+        background: var(--color-background-primary, var(--ac-bg-primary));
+        color: var(--color-text-primary, var(--ac-text-primary));
+        font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+        font-size: 14px;
+        line-height: 1.45;
+        font-variant-numeric: tabular-nums;
+      }
+      .wrap {
+        max-width: 680px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .sub {
+        color: var(--color-text-secondary, var(--ac-text-secondary));
+        font-size: 12px;
+        margin-top: 2px;
+      }
+      .card {
+        background: var(--color-background-secondary, var(--ac-bg-secondary));
+        border: 1px solid var(--color-border-primary, var(--ac-border-primary));
+        border-radius: 10px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+      }
+      .card h2 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--color-text-secondary, var(--ac-text-secondary));
+        min-width: 0;
+      }
+      input[type="number"],
+      input[type="text"],
+      select {
+        width: 100%;
+        min-height: 38px;
+        padding: 7px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--color-border-primary, var(--ac-border-primary));
+        background: var(--color-background-primary, var(--ac-bg-primary));
+        color: var(--color-text-primary, var(--ac-text-primary));
+        font-size: 14px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .toggle {
+        display: inline-flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        cursor: pointer;
+        font-size: 13px;
+        color: var(--color-text-primary, var(--ac-text-primary));
+      }
+      button {
+        min-height: 44px;
+        padding: 8px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--color-border-primary, var(--ac-border-primary));
+        background: var(--color-background-primary, var(--ac-bg-primary));
+        color: var(--color-text-primary, var(--ac-text-primary));
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: opacity 150ms ease;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        button {
+          transition: none;
+        }
+      }
+      .item {
+        background: var(--color-background-primary, var(--ac-bg-primary));
+        border: 1px solid var(--color-border-primary, var(--ac-border-primary));
+        border-radius: 8px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+      }
+      .item-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .mono-name {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        font-weight: 600;
+        word-break: break-all;
+      }
+      .badge {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--color-border-primary, var(--ac-border-primary));
+        color: var(--color-text-secondary, var(--ac-text-secondary));
+      }
+      .status {
+        font-size: 12px;
+        color: var(--color-text-secondary, var(--ac-text-secondary));
+      }
+      .add-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .add-row input {
+        flex: 1;
+        min-height: 44px;
+      }
+      .list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      @media (max-width: 520px) {
+        input[type="number"],
+        input[type="text"],
+        select {
+          font-size: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header>
+        <div>
+          <h1>Autocompact Settings</h1>
+          <div class="sub">
+            Priority: Dialog limit &gt; Model limit &gt; Global limit (auto-saves on edit).
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span id="status" class="status" role="status" aria-live="polite">Connecting...</span>
+          <button id="refreshBtn" type="button">Refresh</button>
+        </div>
+      </header>
+
+      <section class="card">
+        <div class="row">
+          <label class="toggle">
+            <input id="enabled" type="checkbox" />
+            <span>Enable automatic context compaction</span>
+          </label>
+        </div>
+
+        <div class="grid">
+          <label>
+            <span>Trigger Mode</span>
+            <select id="mode">
+              <option value="auto_handoff">Auto-handoff (new conversation)</option>
+              <option value="notify_only">Notify only (recommend /compact)</option>
+            </select>
+          </label>
+          <label>
+            <span>Global Token Limit</span>
+            <input id="globalLimitTokens" type="number" min="1000" step="10000" />
+          </label>
+          <label>
+            <span>Cooldown (Minutes)</span>
+            <input id="cooldownMinutes" type="number" min="0" step="1" />
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Per-Model Token Limits</h2>
+        <div class="sub">
+          Detected automatically from Antigravity turns, or add a model ID below.
+        </div>
+        <div class="add-row">
+          <input id="newModelName" type="text" aria-label="New model ID" placeholder="Add model ID (e.g. gemini-4-hydrogen)" />
+          <button id="addModelBtn" type="button">Add</button>
+        </div>
+        <div id="modelsList" class="list"></div>
+      </section>
+
+      <section class="card">
+        <h2>Per-Dialog Token Limits</h2>
+        <div class="sub">
+          Remembered token limits for specific conversations.
+        </div>
+        <div class="add-row">
+          <input id="newDialogId" type="text" aria-label="New conversation ID" placeholder="Add conversation ID" />
+          <button id="addDialogBtn" type="button">Add</button>
+        </div>
+        <div id="dialogsList" class="list"></div>
+      </section>
+    </main>
+
+    <script type="module">
+      class McpAppBridge {
+        constructor(appInfo) {
+          this.appInfo = appInfo;
+          this.nextId = 1;
+          this.pending = new Map();
+          this.hostContext = null;
+          this.ontoolresult = null;
+          this.onhostcontextchanged = null;
+
+          window.addEventListener("message", (event) => {
+            const msg = event.data;
+            if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return;
+
+            if (Object.prototype.hasOwnProperty.call(msg, "id") && this.pending.has(msg.id)) {
+              const { resolve, reject } = this.pending.get(msg.id);
+              this.pending.delete(msg.id);
+              if (msg.error) {
+                reject(new Error(msg.error.message || "RPC error"));
+              } else {
+                resolve(msg.result);
+              }
+              return;
+            }
+
+            if (msg.method === "ui/notifications/tool-result" && this.ontoolresult) {
+              this.ontoolresult(msg.params);
+            } else if (msg.method === "ui/notifications/host-context-changed") {
+              this.hostContext = { ...(this.hostContext || {}), ...(msg.params || {}) };
+              if (this.onhostcontextchanged) this.onhostcontextchanged(this.hostContext);
+            }
+          });
+        }
+
+        request(method, params) {
+          const id = this.nextId++;
+          return new Promise((resolve, reject) => {
+            const timer = setTimeout(() => {
+              if (this.pending.has(id)) {
+                this.pending.delete(id);
+                reject(new Error(`Timed out waiting for ${method}`));
+              }
+            }, 8000);
+            this.pending.set(id, {
+              resolve: (val) => {
+                clearTimeout(timer);
+                resolve(val);
+              },
+              reject: (err) => {
+                clearTimeout(timer);
+                reject(err);
+              },
+            });
+            window.parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
+          });
+        }
+
+        notify(method, params) {
+          window.parent.postMessage({ jsonrpc: "2.0", method, params }, "*");
+        }
+
+        async connect() {
+          const initResult = await this.request("ui/initialize", {
+            protocolVersion: "2026-01-26",
+            appInfo: this.appInfo,
+            appCapabilities: {},
+          });
+          this.hostContext = initResult?.hostContext || null;
+          this.notify("ui/notifications/initialized", {});
+          return initResult;
+        }
+
+        getHostContext() {
+          return this.hostContext;
+        }
+
+        callServerTool(params) {
+          return this.request("tools/call", params);
+        }
+      }
+
+      function applyHostTheme(ctx) {
+        if (!ctx) return;
+        if (ctx.theme) {
+          document.documentElement.dataset.theme = ctx.theme;
+          document.documentElement.style.colorScheme = ctx.theme;
+        }
+        const vars = ctx.styles?.variables;
+        if (vars && typeof vars === "object") {
+          for (const [k, v] of Object.entries(vars)) {
+            if (typeof v === "string") {
+              document.documentElement.style.setProperty(k.startsWith("--") ? k : `--${k}`, v);
+            }
+          }
+        }
+      }
+
+      const els = {
+        enabled: document.getElementById("enabled"),
+        mode: document.getElementById("mode"),
+        globalLimitTokens: document.getElementById("globalLimitTokens"),
+        cooldownMinutes: document.getElementById("cooldownMinutes"),
+        modelsList: document.getElementById("modelsList"),
+        dialogsList: document.getElementById("dialogsList"),
+        newModelName: document.getElementById("newModelName"),
+        newDialogId: document.getElementById("newDialogId"),
+        addModelBtn: document.getElementById("addModelBtn"),
+        addDialogBtn: document.getElementById("addDialogBtn"),
+        refreshBtn: document.getElementById("refreshBtn"),
+        status: document.getElementById("status"),
+      };
+
+      let state = {
+        settings: {
+          enabled: true,
+          mode: "auto_handoff",
+          globalLimitTokens: 200000,
+          cooldownMinutes: 10,
+          modelLimits: {},
+          conversationLimits: {},
+        },
+        detectedModels: {},
+        detectedConversations: {},
+      };
+
+      let saveTimer = null;
+
+      function setStatus(msg) {
+        els.status.textContent = msg;
+      }
+
+      function scheduleSave() {
+        setStatus("Editing...");
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          persist(false);
+        }, 350);
+      }
+
+      function updateOverride(mapKey, id, field, rawVal) {
+        if (!state.settings[mapKey]) state.settings[mapKey] = {};
+        const entry = state.settings[mapKey][id] || {};
+        const trimmed = String(rawVal).trim();
+        if (!trimmed) {
+          delete entry[field];
+        } else if (field === "label") {
+          entry[field] = trimmed;
+        } else {
+          const num = Number(trimmed);
+          if (Number.isFinite(num) && num > 0) entry[field] = Math.round(num);
+        }
+        if (Object.keys(entry).length === 0) {
+          delete state.settings[mapKey][id];
+        } else {
+          state.settings[mapKey][id] = entry;
+        }
+        scheduleSave();
+      }
+
+      function makeInputField(labelText, type, placeholder, value, onInput) {
+        const label = document.createElement("label");
+        const span = document.createElement("span");
+        span.textContent = labelText;
+        const input = document.createElement("input");
+        input.type = type;
+        if (type === "number") {
+          input.min = "1";
+          input.step = "10000";
+        }
+        input.placeholder = placeholder;
+        input.value = value ?? "";
+        input.addEventListener("input", () => onInput(input.value));
+        label.append(span, input);
+        return label;
+      }
+
+      function renderOverrideList({
+        container,
+        mapKey,
+        detectedMap,
+        emptyText,
+        clearLabel,
+        badgeFormatter,
+        includeLabel,
+      }) {
+        const overrides = state.settings[mapKey] || {};
+        const ids = new Set([
+          ...Object.keys(detectedMap || {}),
+          ...Object.keys(overrides),
+        ]);
+
+        container.innerHTML = "";
+        if (ids.size === 0) {
+          const empty = document.createElement("div");
+          empty.className = "sub";
+          empty.textContent = emptyText;
+          container.appendChild(empty);
+          return;
+        }
+
+        const sorted = [...ids].sort((a, b) => {
+          const seenA = detectedMap?.[a]?.lastSeen ?? 0;
+          const seenB = detectedMap?.[b]?.lastSeen ?? 0;
+          return seenB - seenA || a.localeCompare(b);
+        });
+
+        sorted.forEach((id) => {
+          const detected = detectedMap?.[id];
+          const override = overrides[id] || {};
+
+          const card = document.createElement("div");
+          card.className = "item";
+
+          const head = document.createElement("div");
+          head.className = "item-head";
+
+          const title = document.createElement("span");
+          title.className = "mono-name";
+          title.textContent = override.label ? `${override.label} (${id})` : id;
+
+          const badge = document.createElement("span");
+          badge.className = "badge";
+          badge.textContent = badgeFormatter(detected);
+
+          head.append(title, badge);
+
+          const grid = document.createElement("div");
+          grid.className = "grid";
+
+          grid.appendChild(
+            makeInputField(
+              "Token Limit (blank = inherit)",
+              "number",
+              String(state.settings.globalLimitTokens),
+              override.limitTokens ?? "",
+              (val) => updateOverride(mapKey, id, "limitTokens", val)
+            )
+          );
+
+          if (includeLabel) {
+            grid.appendChild(
+              makeInputField(
+                "Note / Label",
+                "text",
+                "e.g. Refactor sprint",
+                override.label ?? "",
+                (val) => updateOverride(mapKey, id, "label", val)
+              )
+            );
+          }
+
+          const actions = document.createElement("div");
+          actions.style.display = "flex";
+          actions.style.alignItems = "flex-end";
+          const clearBtn = document.createElement("button");
+          clearBtn.type = "button";
+          clearBtn.textContent = clearLabel;
+          clearBtn.addEventListener("click", () => {
+            delete state.settings[mapKey][id];
+            render();
+            persist(true);
+          });
+          actions.appendChild(clearBtn);
+          grid.appendChild(actions);
+
+          card.append(head, grid);
+          container.appendChild(card);
+        });
+      }
+
+      function formatTokens(n) {
+        return Number(n || 0).toLocaleString();
+      }
+
+      function render() {
+        const s = state.settings;
+        els.enabled.checked = Boolean(s.enabled);
+        els.mode.value = s.mode || "auto_handoff";
+        els.globalLimitTokens.value = s.globalLimitTokens ?? 200000;
+        els.cooldownMinutes.value = s.cooldownMinutes ?? 10;
+
+        renderOverrideList({
+          container: els.modelsList,
+          mapKey: "modelLimits",
+          detectedMap: state.detectedModels,
+          emptyText: "No models detected yet. Models appear after your next turn.",
+          clearLabel: "Use Global",
+          includeLabel: false,
+          badgeFormatter: (d) => (d ? `${formatTokens(d.lastTokens)} tokens` : "Manual"),
+        });
+
+        renderOverrideList({
+          container: els.dialogsList,
+          mapKey: "conversationLimits",
+          detectedMap: state.detectedConversations,
+          emptyText: "No dialogs detected yet.",
+          clearLabel: "Inherit Default",
+          includeLabel: true,
+          badgeFormatter: (d) =>
+            d
+              ? `${d.workspace ? d.workspace + " · " : ""}${d.lastModel || "?"} · ${formatTokens(d.lastTokens)} tokens`
+              : "Manual",
+        });
+      }
+
+      function collectGlobalInputs() {
+        state.settings.enabled = els.enabled.checked;
+        state.settings.mode = els.mode.value;
+        state.settings.globalLimitTokens = Math.max(1, Number(els.globalLimitTokens.value) || 200000);
+        state.settings.cooldownMinutes = Math.max(0, Number(els.cooldownMinutes.value) || 0);
+      }
+
+      const app = new McpAppBridge({ name: "Autocompact Settings", version: "0.1.0" });
+
+      app.ontoolresult = (result) => {
+        if (result?.structuredContent) {
+          state = result.structuredContent;
+          render();
+          setStatus("Ready");
+        }
+      };
+
+      app.onhostcontextchanged = (ctx) => applyHostTheme(ctx);
+
+      async function persist(shouldRerender) {
+        collectGlobalInputs();
+        setStatus("Saving...");
+        try {
+          const res = await app.callServerTool({
+            name: "save_autocompact_settings",
+            arguments: { settings: state.settings },
+          });
+          if (res?.structuredContent) {
+            state = res.structuredContent;
+            if (shouldRerender) render();
+          }
+          setStatus("Saved");
+        } catch (err) {
+          setStatus(`Save failed: ${err?.message || err}`);
+        }
+      }
+
+      async function refreshState() {
+        setStatus("Refreshing...");
+        try {
+          const res = await app.callServerTool({
+            name: "get_autocompact_state",
+            arguments: {},
+          });
+          if (res?.structuredContent) {
+            state = res.structuredContent;
+            render();
+          }
+          setStatus("Ready");
+        } catch (err) {
+          setStatus(`Refresh failed: ${err?.message || err}`);
+        }
+      }
+
+      function addOverrideEntry(inputEl, mapKey) {
+        const key = inputEl.value.trim();
+        if (!key) return;
+        if (!state.settings[mapKey]) state.settings[mapKey] = {};
+        if (!state.settings[mapKey][key]) {
+          state.settings[mapKey][key] = { limitTokens: state.settings.globalLimitTokens };
+        }
+        inputEl.value = "";
+        render();
+        persist(true);
+      }
+
+      els.enabled.addEventListener("change", () => persist(true));
+      els.mode.addEventListener("change", () => persist(true));
+      els.globalLimitTokens.addEventListener("input", scheduleSave);
+      els.cooldownMinutes.addEventListener("input", scheduleSave);
+      els.refreshBtn.addEventListener("click", refreshState);
+      els.addModelBtn.addEventListener("click", () => addOverrideEntry(els.newModelName, "modelLimits"));
+      els.addDialogBtn.addEventListener("click", () => addOverrideEntry(els.newDialogId, "conversationLimits"));
+
+      try {
+        await app.connect();
+        applyHostTheme(app.getHostContext());
+        await refreshState();
+      } catch (err) {
+        render();
+        setStatus(`Offline preview (${err?.message || err})`);
+      }
+    </script>
+  </body>
+</html>

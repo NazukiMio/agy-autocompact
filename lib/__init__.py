@@ -1,0 +1,1 @@
+"""Autocompact shared package."""
