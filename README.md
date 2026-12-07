@@ -6,7 +6,7 @@
 
 <h2 align="left">If you use Antigravity too, I’m guessing you’ve wanted this for a while. It’s here.</h2>
 
-<p align="center"><strong>Now you can see where your context goes at a glance.</strong></p>
+<p align="left"><strong>Now you can more easily see where your context goes</strong></p>
 
 <p align="center">
   <a href="./assets/readme/context-panel-en.png">
