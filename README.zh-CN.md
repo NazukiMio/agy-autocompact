@@ -15,7 +15,7 @@
   <br>
   <sub>左图为总览，右图为明细。示例数据，点击图片可放大查看。</sub>
 </p>
-用 `/autocompact` 设好阈值，再打开自动压缩。用量到线后，插件会等这轮结束，再替你运行原生 `/compact`。
+用 `/autocompact` 设好阈值，再打开自动压缩。用量到阈值后，插件会等这轮结束，再自动运行 `/compact`。
 
 「不用一直盯着 token 数了，已经没什么好怕的了」
 
@@ -44,13 +44,13 @@ cd agy-autocompact
 
 ## agy-autocompact 做了什么
 
-Antigravity 本来就会在对话快到上下文上限时后台压缩。桌面设置里没地方调触发阈值，用量也不太好找。 [官方压缩说明](https://antigravity.google/docs/commands/compact/)
+Antigravity 会在对话快到模型上下文上限时后台压缩。但是桌面版不提供修改阈值的功能，也不提供对话的上下文明细。 [官方压缩说明](https://antigravity.google/docs/commands/compact/)
 
-我们把用量放到了侧栏。进度条下先看占用最多的三项。想追到具体工具或技能，就展开 **用量明细**。上下文剩余多少、离你设的压缩阈值还有多远，面板分开显示。看用量只读本地数据，不会多跑一轮模型。
+agy-autocompact 提供了一个类似Claude Code的可以自定义压缩阈值的指令`/autocompact`，同时还提供了一个面板，供你查看用量的详细信息。同时你还可以查看上下文剩余多少、离你设的自动压缩阈值还有多远。
 
 ## 怎么用
 
-1. 在对话侧栏点 **+ → Autocompact**，面板会自动拾取当前对话。
+1. 在对话侧栏点 **+**（或 **⋮**）**→ Autocompact**，面板会自动拾取当前对话。
 2. 在 **当前对话** 填好阈值并保存，或直接在聊天框里发 `/autocompact [TOKENS]`。
 3. 开启 **自动原生压缩**，agy-autocompact 就会在触及限制时自动启动压缩。这个开关默认关闭。
 

@@ -16,7 +16,7 @@
   <sub>Overview on the left, breakdown on the right. Example data—click the image to enlarge.</sub>
 </p>
 
-Set a threshold with `/autocompact` and turn on automatic compaction. Once usage hits the line, the plugin waits for the current turn to finish, then runs native `/compact` for you.
+Set a threshold with `/autocompact` and turn on automatic compaction. Once usage hits the threshold, the plugin waits for the current turn to finish, then automatically runs `/compact`.
 
 “No need to keep watching the token count. I’m not afraid of anything anymore.”
 
@@ -45,13 +45,13 @@ Option 2: Download `agy-autocompact.tar.gz` from [GitHub Releases](https://githu
 
 ## What agy-autocompact does
 
-Antigravity already compacts in the background when a conversation gets close to its context limit. The Desktop settings don’t have a control for when it kicks in, and usage is easy to miss. [Official compaction docs](https://antigravity.google/docs/commands/compact/)
+Antigravity compacts conversations in the background when they approach the model’s context limit. However, the Desktop app doesn’t let you change that threshold, nor does it show a detailed context breakdown for the conversation. [Official compaction docs](https://antigravity.google/docs/commands/compact/)
 
-We put usage in the sidebar. Right under the progress bar, you’ll see the top three items first. To trace usage down to a specific tool or skill, expand **Usage breakdown**. The panel separates how much context is left from how far you are from your own compaction threshold. Reading usage only inspects local data—it never triggers an extra model turn.
+agy-autocompact adds a Claude Code-style `/autocompact` command with a configurable compaction threshold, plus a panel where you can inspect detailed usage. You can also see how much context is left and how far you are from your automatic compaction threshold.
 
 ## How to use it
 
-1. Click **+ → Autocompact** in the conversation sidebar, and the panel automatically picks up the active conversation.
+1. Click **+** (or **⋮**) **→ Autocompact** in the conversation side panel, and the panel automatically picks up the active conversation.
 2. Enter and save a threshold under **This conversation**, or send `/autocompact [TOKENS]` directly in the chat.
 3. Turn on **Automatic native compaction**, and agy-autocompact will start compaction automatically when the limit is reached. This toggle is off by default.
 

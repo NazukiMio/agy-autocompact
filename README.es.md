@@ -16,7 +16,7 @@
   <sub>Vista general a la izquierda y desglose a la derecha. Datos de ejemplo; haz clic en la imagen para ampliar.</sub>
 </p>
 
-Fija un umbral con `/autocompact` y activa la compactación automática. Cuando el uso llegue al límite, el plugin esperará a que termine este turno y ejecutará el `/compact` nativo por ti.
+Fija un umbral con `/autocompact` y activa la compactación automática. Cuando el uso alcance el umbral, el plugin esperará a que termine este turno y ejecutará `/compact` automáticamente.
 
 «Ya no tienes que vigilar el contador de tokens, ya no le tengo miedo a nada»
 
@@ -45,13 +45,13 @@ Opción 2: Descarga `agy-autocompact.tar.gz` desde [GitHub Releases](https://git
 
 ## Qué hace agy-autocompact
 
-Antigravity ya compacta en segundo plano cuando una conversación se acerca al límite de contexto. En los ajustes de escritorio no se puede cambiar el umbral y el uso cuesta encontrarlo. [Documentación oficial de compactación](https://antigravity.google/docs/commands/compact/)
+Antigravity compacta las conversaciones en segundo plano cuando se acercan al límite de contexto del modelo. Sin embargo, la versión de escritorio no permite cambiar ese umbral ni muestra un desglose detallado del contexto de la conversación. [Documentación oficial de compactación](https://antigravity.google/docs/commands/compact/)
 
-Llevamos el uso al panel lateral. Debajo de la barra de progreso verás primero los tres elementos que más ocupan. Si quieres rastrear el consumo hasta una herramienta o habilidad concreta, despliega **Desglose de uso**. El panel muestra por separado cuánto contexto queda y cuánto falta para tu umbral de compactación. Consultar el uso solo lee datos locales, sin gastar ningún turno adicional del modelo.
+agy-autocompact ofrece un comando `/autocompact` al estilo de Claude Code para personalizar el umbral de compactación, junto con un panel para consultar el detalle de uso. También puedes ver cuánto contexto queda y cuánto falta para alcanzar tu umbral de compactación automática.
 
 ## Cómo usarlo
 
-1. Haz clic en **+ → Autocompact** en la barra lateral de la conversación y el panel detectará automáticamente la conversación activa.
+1. Haz clic en **+** (o **⋮**) **→ Autocompact** en el panel lateral de la conversación y el panel detectará automáticamente la conversación activa.
 2. Introduce y guarda un umbral en **Esta conversación**, o envía `/autocompact [TOKENS]` directamente en el chat.
 3. Activa **Compactación nativa automática** y agy-autocompact iniciará la compactación automáticamente al alcanzar el límite. Este interruptor viene desactivado por defecto.
 
