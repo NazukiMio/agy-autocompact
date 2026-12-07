@@ -2,15 +2,22 @@
 
 from __future__ import annotations
 
-import fcntl
 import json
 import os
 import re
+import sys
 import tempfile
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
+
+if sys.platform == "win32":
+    import msvcrt
+else:
+    import fcntl
 
 _ID = re.compile(r"[a-zA-Z0-9_-]{1,128}\Z")
 VALID_LANGUAGES = frozenset({"auto", "en", "zh", "es"})
@@ -41,13 +48,69 @@ def read_json(path: Path) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
+def _replace_file(source: str, target: Path) -> None:
+    if sys.platform != "win32":
+        os.replace(source, target)
+        return
+    for attempt in range(5):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if attempt == 4:
+                raise
+            time.sleep(0.02)
+
+
+@contextmanager
+def file_lock(path: Path, *, blocking: bool = True) -> Iterator[bool]:
+    """Hold an exclusive advisory file lock across POSIX and Windows."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+b") as lock:
+        if sys.platform == "win32":
+            lock.seek(0, os.SEEK_END)
+            if lock.tell() == 0:
+                lock.write(b"\0")
+                lock.flush()
+            acquired = False
+            try:
+                while True:
+                    lock.seek(0)
+                    try:
+                        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                    except OSError:
+                        if not blocking:
+                            yield False
+                            return
+                        time.sleep(0.02)
+                    else:
+                        acquired = True
+                        break
+                yield True
+            finally:
+                if acquired:
+                    lock.seek(0)
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            flags = fcntl.LOCK_EX if blocking else fcntl.LOCK_EX | fcntl.LOCK_NB
+            try:
+                fcntl.flock(lock.fileno(), flags)
+            except BlockingIOError:
+                yield False
+                return
+            try:
+                yield True
+            finally:
+                fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
+
 def write_json(path: Path, value: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, filename = tempfile.mkstemp(dir=path.parent, prefix=".tmp_")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as out:
             json.dump(value, out, ensure_ascii=False)
-        os.replace(filename, path)
+        _replace_file(filename, path)
     finally:
         Path(filename).unlink(missing_ok=True)
 
@@ -103,16 +166,14 @@ def set_language(root: Path, language: str) -> None:
     """Persist the panel display language preference."""
     if language not in VALID_LANGUAGES:
         raise ValueError("Choose auto, en, zh, or es.")
-    with (root / "settings.lock").open("a", encoding="utf-8") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with file_lock(root / "settings.lock"):
         settings = load_settings(root)
         settings["language"] = language
         write_json(root / "settings.json", settings)
 
 
 def set_automatic(root: Path, enabled: bool) -> None:
-    with (root / "settings.lock").open("a", encoding="utf-8") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with file_lock(root / "settings.lock"):
         settings = load_settings(root)
         settings["automatic"] = enabled
         write_json(root / "settings.json", settings)
@@ -127,8 +188,7 @@ def set_limit(root: Path, scope: str, key: str, value: int | None) -> None:
         raise ValueError("Enter a model ID of up to 160 characters.")
     if value is not None and (token_count(value) != value or not 0 < value <= 100_000_000):
         raise ValueError("Enter a whole number from 1 to 100,000,000 tokens.")
-    with (root / "settings.lock").open("a", encoding="utf-8") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with file_lock(root / "settings.lock"):
         settings = load_settings(root)
         if scope == "global":
             previous = settings["globalEnrollment"]

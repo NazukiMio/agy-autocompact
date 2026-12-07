@@ -23,9 +23,9 @@
 
 发给它：
 
-> 请克隆 <https://github.com/NazukiMio/agy-autocompact> 并运行 `./install.sh`，帮我安装成全局插件。
+> 请克隆 <https://github.com/NazukiMio/agy-autocompact>，按当前系统运行 `./install.sh`（macOS / Linux）或 `.\install.ps1`（Windows）安装为全局插件。
 
-<sub>需要 Antigravity 桌面版（macOS / Linux）和 Python 3.10 或更新版本。</sub>
+<sub>需要 Antigravity 桌面版和 Python 3.10 或更新版本（支持 macOS / Linux，Windows 为实验性支持）。</sub>
 
 <details>
 <summary>用终端或 Release 包安装</summary>
@@ -35,10 +35,11 @@
 ```bash
 git clone https://github.com/NazukiMio/agy-autocompact.git
 cd agy-autocompact
-./install.sh
+./install.sh        # macOS / Linux
+# .\install.ps1     # Windows PowerShell
 ```
 
-方式二：下载 [GitHub Releases](https://github.com/NazukiMio/agy-autocompact/releases) 中的 `agy-autocompact.tar.gz`，解压后在目录内运行 `./install.sh`。
+方式二：从 [GitHub Releases](https://github.com/NazukiMio/agy-autocompact/releases) 下载 `agy-autocompact.tar.gz`（或 Windows 下的 `agy-autocompact.zip`），解压后在目录内运行对应的安装脚本。
 
 </details>
 

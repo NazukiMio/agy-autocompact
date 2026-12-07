@@ -24,9 +24,9 @@ Set a threshold with `/autocompact` and turn on automatic compaction. Once usage
 
 Send it this:
 
-> Please clone <https://github.com/NazukiMio/agy-autocompact> and run `./install.sh` to install it as a global plugin.
+> Please clone <https://github.com/NazukiMio/agy-autocompact> and run `./install.sh` (macOS / Linux) or `.\install.ps1` (Windows) to install it as a global plugin.
 
-<sub>Requires Antigravity Desktop (macOS / Linux) and Python 3.10 or later.</sub>
+<sub>Requires Antigravity Desktop and Python 3.10 or later (macOS / Linux; experimental Windows support).</sub>
 
 <details>
 <summary>Install from a terminal or Release archive</summary>
@@ -36,10 +36,11 @@ Option 1: From source
 ```bash
 git clone https://github.com/NazukiMio/agy-autocompact.git
 cd agy-autocompact
-./install.sh
+./install.sh        # macOS / Linux
+# .\install.ps1     # Windows PowerShell
 ```
 
-Option 2: Download `agy-autocompact.tar.gz` from [GitHub Releases](https://github.com/NazukiMio/agy-autocompact/releases), extract it, and run `./install.sh` inside the folder.
+Option 2: Download `agy-autocompact.tar.gz` (or `agy-autocompact.zip` on Windows) from [GitHub Releases](https://github.com/NazukiMio/agy-autocompact/releases), extract it, and run the installer inside the folder.
 
 </details>
 

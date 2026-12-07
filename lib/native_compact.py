@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import fcntl
 import http.client
 import json
 import time
@@ -14,6 +13,7 @@ from urllib.parse import urlsplit
 
 from lib.store import (
     conversation_record,
+    file_lock,
     load_settings,
     read_json,
     resolve_limit,
@@ -136,15 +136,8 @@ def _job_due(root: Path, cid: str, job: dict[str, Any]) -> bool:
 
 @contextmanager
 def _locked(root: Path, cid: str) -> Iterator[bool]:
-    locks = root / "compact-locks"
-    locks.mkdir(parents=True, exist_ok=True)
-    with (locks / f"{cid}.lock").open("a", encoding="utf-8") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            yield False
-        else:
-            yield True
+    with file_lock(root / "compact-locks" / f"{cid}.lock", blocking=False) as acquired:
+        yield acquired
 
 
 def queue_if_due(root: Path, cid: str) -> None:

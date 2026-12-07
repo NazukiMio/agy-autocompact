@@ -14,7 +14,7 @@ trap cleanup EXIT
 PKG_DIR="${STAGE_DIR}/agy-autocompact"
 mkdir -p "${PKG_DIR}" "${OUT_DIR}"
 
-for item in plugin.json hooks.json mcp_config.json skills scripts server lib ui sidecars install.sh uninstall.sh README.md README.zh-CN.md README.es.md; do
+for item in plugin.json hooks.json mcp_config.json skills scripts server lib ui sidecars install.sh uninstall.sh install.ps1 uninstall.ps1 README.md README.zh-CN.md README.es.md; do
   if [[ -e "${SCRIPT_DIR}/${item}" ]]; then
     cp -R "${SCRIPT_DIR}/${item}" "${PKG_DIR}/${item}"
   fi

@@ -15,7 +15,8 @@ from typing import Any
 from unittest.mock import patch
 
 from lib.native_compact import NativeCompact, dispatch
-from lib.store import read_json, set_automatic
+from lib.store import file_lock, read_json, set_automatic
+from scripts.install import detect_default_target, install, uninstall
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -489,6 +490,62 @@ class AutocompactTests(unittest.TestCase):
                 },
             ),
         )
+
+    def test_file_lock_contention_and_release(self) -> None:
+        lock_path = self.root / "locks" / "sample.lock"
+        with file_lock(lock_path, blocking=False) as first:
+            self.assertTrue(first)
+            with file_lock(lock_path, blocking=False) as second:
+                self.assertFalse(second)
+        with file_lock(lock_path, blocking=False) as reacquired:
+            self.assertTrue(reacquired)
+
+    def test_cross_platform_installer_and_windows_manifest_adaptation(self) -> None:
+        home = self.root / "home"
+        profile_plugins = (
+            home / ".antigravity-profiles" / "pro2" / "home" / ".gemini" / "config" / "plugins"
+        )
+        profile_plugins.mkdir(parents=True)
+        self.assertEqual(detect_default_target(home=home, env={}), profile_plugins)
+        self.assertEqual(
+            detect_default_target(
+                home=home,
+                env={"ANTIGRAVITY_PLUGINS_DIR": str(self.root / "custom")},
+            ),
+            self.root / "custom",
+        )
+
+        unix_target = self.root / "unix-plugins"
+        unix_installed = install(ROOT, unix_target, adapt_windows=False)
+        self.assertEqual(
+            read_json(unix_installed / "mcp_config.json")["mcpServers"]["autocompact"]["command"],
+            "python3",
+        )
+
+        win_target = self.root / "win-plugins"
+        win_python = r"C:\Program Files\Python312\python.exe"
+        win_installed = install(ROOT, win_target, adapt_windows=True, python_executable=win_python)
+        self.assertEqual(
+            read_json(win_installed / "mcp_config.json")["mcpServers"]["autocompact"]["command"],
+            win_python,
+        )
+        self.assertEqual(
+            read_json(win_installed / "sidecars" / "native_compact" / "sidecar.json")["command"],
+            win_python,
+        )
+        hooks = read_json(win_installed / "hooks.json")["autocompact-monitor"]
+        self.assertEqual(
+            hooks["SessionStart"][0]["command"],
+            f'"{win_python}" ./scripts/check_context.py',
+        )
+        self.assertEqual(
+            read_json(ROOT / "mcp_config.json")["mcpServers"]["autocompact"]["command"],
+            "python3",
+        )
+
+        self.assertEqual(uninstall(win_target), win_installed)
+        self.assertFalse(win_installed.exists())
+        self.assertIsNone(uninstall(win_target))
 
 
 if __name__ == "__main__":
