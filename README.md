@@ -16,7 +16,9 @@
   <sub>Overview on the left, breakdown on the right. Example data—click the image to enlarge.</sub>
 </p>
 
-Set a threshold with `/autocompact` and turn on automatic compaction. Once usage hits the line, the plugin waits for the current turn to finish, then runs native `/compact` for you. No need to keep watching the token count.
+Set a threshold with `/autocompact` and turn on automatic compaction. Once usage hits the line, the plugin waits for the current turn to finish, then runs native `/compact` for you.
+
+“No need to keep watching the token count. I’m not afraid of anything anymore.”
 
 ## Let Antigravity install it
 

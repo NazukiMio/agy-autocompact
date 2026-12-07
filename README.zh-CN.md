@@ -15,12 +15,9 @@
   <br>
   <sub>左图为总览，右图为明细。示例数据，点击图片可放大查看。</sub>
 </p>
+用 `/autocompact` 设好阈值，再打开自动压缩。用量到线后，插件会等这轮结束，再替你运行原生 `/compact`。
 
-用 `/autocompact` 设好阈值，再打开自动压缩。用量到线后，插件会等这轮结束，再替你运行原生 `/compact`。不用一直盯着 token 数了。
-
-像这样：
-
-![Screenshot 2026-12-07 at 16.52.46](/Users/nazukimio/Library/Application Support/typora-user-images/Screenshot 2026-12-07 at 16.52.46.png)
+「不用一直盯着 token 数了，已经没什么好怕的了」
 
 ## 让 Antigravity 自己装
 

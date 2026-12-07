@@ -16,7 +16,9 @@
   <sub>Vista general a la izquierda y desglose a la derecha. Datos de ejemplo; haz clic en la imagen para ampliar.</sub>
 </p>
 
-Fija un umbral con `/autocompact` y activa la compactación automática. Cuando el uso llegue al límite, el plugin esperará a que termine este turno y ejecutará el `/compact` nativo por ti. Ya no tienes que vigilar el contador de tokens.
+Fija un umbral con `/autocompact` y activa la compactación automática. Cuando el uso llegue al límite, el plugin esperará a que termine este turno y ejecutará el `/compact` nativo por ti.
+
+«Ya no tienes que vigilar el contador de tokens, ya no le tengo miedo a nada»
 
 ## Deja que Antigravity lo instale
 
