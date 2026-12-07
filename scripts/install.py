@@ -46,7 +46,12 @@ def detect_default_target(
 
 
 def _remove_path(path: Path) -> None:
-    if path.is_symlink() or path.is_file():
+    if path.is_symlink():
+        if sys.platform == "win32" and path.is_dir():
+            path.rmdir()
+        else:
+            path.unlink()
+    elif path.is_file():
         path.unlink()
     elif path.exists():
         shutil.rmtree(path)
