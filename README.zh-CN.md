@@ -6,7 +6,7 @@
 
 <h2 align="left">如果你也在用Antigravity，我猜你想要这个很久了，现在它来了</h2>
 
-<p align="center"><strong>现在你一眼就可以看到上下文用在哪里了</strong></p>
+<p align="left"><strong>你现在可以更方便地查看上下文用在哪里了</strong></p>
 
 <p align="center">
   <a href="./assets/readme/context-panel-zh.png">
