@@ -1,4 +1,5 @@
 {
   "name": "autocompact",
+  "version": "0.1.0",
   "description": "A local context meter and configurable thresholds for native Antigravity compaction."
 }
