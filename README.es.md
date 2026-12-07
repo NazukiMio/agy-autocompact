@@ -6,7 +6,7 @@
 
 <h2 align="left">Si tú también usas Antigravity, me imagino que llevas tiempo esperando algo así. Ya está aquí.</h2>
 
-<p align="left"><strong>Ahora puedes ver más fácilmente en qué se va el contexto</strong></p>
+<p align="left"><strong>Ahora puedes ver más fácilmente en qué se va el contexto y ajustar el umbral de compactación automática</strong></p>
 
 <p align="center">
   <a href="./assets/readme/context-panel-es.png">
