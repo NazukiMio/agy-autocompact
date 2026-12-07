@@ -84,7 +84,7 @@ if [[ "${MODE}" == "symlink" ]]; then
   echo "Symlinked ${PLUGIN_NAME} -> ${TARGET_DIR}"
 else
   mkdir -p "${TARGET_DIR}"
-  for item in plugin.json hooks.json mcp_config.json rules skills scripts server lib ui; do
+  for item in plugin.json hooks.json mcp_config.json rules skills scripts server lib ui sidecars; do
     if [[ -e "${SCRIPT_DIR}/${item}" ]]; then
       cp -R "${SCRIPT_DIR}/${item}" "${TARGET_DIR}/${item}"
     fi

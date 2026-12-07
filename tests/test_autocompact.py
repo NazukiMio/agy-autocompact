@@ -1,258 +1,415 @@
-"""Smoke and unit tests for Autocompact hook and MCP server."""
+"""Exercise the hook and MCP App through their subprocess interfaces."""
 
 from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
+
+from lib.native_compact import NativeCompact, dispatch
+from lib.store import read_json, set_automatic
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 class AutocompactTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.tmp = tempfile.TemporaryDirectory()
-        self.tmp_path = Path(self.tmp.name)
-        self.data_dir = self.tmp_path / "plugin_data"
-        self.transcript = self.tmp_path / "transcript.jsonl"
-        self.env = {**os.environ, "PLUGIN_DATA": str(self.data_dir)}
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.data = self.root / "data"
+        self.environment = {**os.environ, "PLUGIN_DATA": str(self.data)}
 
-    def tearDown(self) -> None:
-        self.tmp.cleanup()
-
-    def _run_hook(self, payload: dict[str, Any]) -> dict[str, Any]:
+    def _invoke(self, script: str, request: dict[str, Any]) -> dict[str, Any]:
         proc = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "check_context.py")],
-            input=json.dumps(payload),
+            [sys.executable, str(ROOT / script)],
+            input=json.dumps(request) + "\n",
             text=True,
             capture_output=True,
-            env=self.env,
+            env=self.environment,
             check=True,
         )
         result: dict[str, Any] = json.loads(proc.stdout)
         return result
 
-    def _rpc(self, requests: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        proc = subprocess.run(
-            [sys.executable, str(ROOT / "server" / "autocompact_mcp.py")],
-            input="\n".join(json.dumps(r) for r in requests) + "\n",
-            text=True,
-            capture_output=True,
-            env=self.env,
-            check=True,
-        )
-        return [json.loads(line) for line in proc.stdout.strip().splitlines() if line]
-
-    def _write_transcript(self, entries: list[dict[str, Any]]) -> None:
-        self.transcript.write_text(
-            "\n".join(json.dumps(item) for item in entries) + "\n",
-            encoding="utf-8",
-        )
-
-    def test_hook_reads_real_tokens_and_triggers_on_threshold(self) -> None:
-        self._write_transcript(
-            [
-                {"step_index": 0, "type": "USER_INPUT"},
-                {
-                    "step_index": 1,
-                    "type": "PLANNER_RESPONSE",
-                    "model": "gemini-4-hydrogen-low",
-                    "input_tokens": 12000,
-                    "cache_read_tokens": 8000,
-                    "output_tokens": 500,
-                },
-            ]
-        )
-        payload = {
-            "conversationId": "conv-1",
-            "transcriptPath": str(self.transcript),
-            "modelName": "auto",
-        }
-        res_under = self._run_hook(payload)
-        self.assertEqual(res_under, {})
-
-        detected = json.loads((self.data_dir / "detected_models.json").read_text(encoding="utf-8"))
-        self.assertIn("gemini-4-hydrogen-low", detected)
-        self.assertEqual(detected["gemini-4-hydrogen-low"]["lastTokens"], 20500)
-
-        # Exceed default 200,000 token threshold
-        self._write_transcript(
-            [
-                {
-                    "step_index": 2,
-                    "type": "PLANNER_RESPONSE",
-                    "model": "gemini-4-hydrogen-low",
-                    "input_tokens": 25000,
-                    "cache_read_tokens": 180000,
-                    "output_tokens": 1200,
-                }
-            ]
-        )
-        res_over = self._run_hook(payload)
-        self.assertIn("injectSteps", res_over)
-        msg = res_over["injectSteps"][0]["systemMessage"]["systemMessage"]
-        self.assertIn("[AUTOCOMPACT_TRIGGERED]", msg)
-        self.assertIn("206,200 tokens", msg)
-        self.assertIn("gemini-4-hydrogen-low", msg)
-
-        # Cooldown prevents immediate re-trigger (thrashing guard)
-        res_cooldown = self._run_hook(payload)
-        self.assertEqual(res_cooldown, {})
-
-    def test_per_model_override_via_mcp_and_offline_html(self) -> None:
-        resps = self._rpc(
-            [
-                {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
-                {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
-                {
-                    "jsonrpc": "2.0",
-                    "id": 3,
-                    "method": "resources/read",
-                    "params": {"uri": "ui://autocompact/settings.html"},
-                },
-                {
-                    "jsonrpc": "2.0",
-                    "id": 4,
-                    "method": "tools/call",
-                    "params": {
-                        "name": "save_autocompact_settings",
-                        "arguments": {
-                            "settings": {
-                                "enabled": True,
-                                "mode": "notify_only",
-                                "globalLimitTokens": 200000,
-                                "cooldownMinutes": 10,
-                                "modelLimits": {"custom-small-model": {"limitTokens": 50000}},
-                            }
-                        },
-                    },
-                },
-            ]
-        )
-        self.assertEqual(len(resps), 4)
-        tools = [t["name"] for t in resps[1]["result"]["tools"]]
-        self.assertIn("open_autocompact_settings", tools)
-        html = resps[2]["result"]["contents"][0]["text"]
-        self.assertIn("Autocompact Settings", html)
-        self.assertNotIn("https://esm.sh", html)
-
-        self._write_transcript(
-            [
-                {
-                    "step_index": 1,
-                    "type": "PLANNER_RESPONSE",
-                    "model": "custom-small-model",
-                    "input_tokens": 55000,
-                    "cache_read_tokens": 0,
-                    "output_tokens": 500,
-                }
-            ]
-        )
-        res_override = self._run_hook(
+    def _rpc(self, method: str, **params: Any) -> dict[str, Any]:
+        return self._invoke(
+            "server/autocompact_mcp.py",
             {
-                "conversationId": "conv-2",
-                "transcriptPath": str(self.transcript),
-                "modelName": "custom-small-model",
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": method,
+                "params": params,
+            },
+        )
+
+    def _tool(self, name: str, **arguments: Any) -> dict[str, Any]:
+        result: dict[str, Any] = self._rpc("tools/call", name=name, arguments=arguments)["result"]
+        return result
+
+    def _settings(self, scope: str, key: str, tokens: int | None) -> None:
+        self._tool("set_autocompact_limit", scope=scope, key=key, tokens=tokens)
+
+    def _state(self, cid: str = "demo") -> dict[str, Any]:
+        result = self._tool("get_autocompact_state", conversationId=cid)
+        state: dict[str, Any] = result["structuredContent"]
+        return state
+
+    def _hook(self, event: str, cid: str = "demo", text: str = "Hello") -> dict[str, Any]:
+        return self._invoke(
+            "scripts/check_context.py",
+            {
+                "hookEventName": event,
+                "conversationId": cid,
+                "transcriptPath": str(self.root / f"{cid}.jsonl"),
+                "lastUserInput": text,
+                "modelName": "test-model",
+            },
+        )
+
+    def _append(self, entry: dict[str, Any], cid: str = "demo") -> None:
+        with (self.root / f"{cid}.jsonl").open("a", encoding="utf-8") as transcript:
+            transcript.write(json.dumps(entry) + "\n")
+
+    def test_silent_measurement_and_checkpoint(self) -> None:
+        self._settings("conversation", "demo", 22_000)
+        self.assertEqual(self._hook("PreInvocation"), {})
+        self._append(
+            {
+                "type": "PLANNER_RESPONSE",
+                "status": "DONE",
+                "input_tokens": 9_000,
+                "cache_read_tokens": 15_000,
+                "output_tokens": 500,
+                "content": "private",
             }
         )
-        self.assertIn("injectSteps", res_override)
-        msg = res_override["injectSteps"][0]["systemMessage"]["systemMessage"]
-        self.assertIn("model:custom-small-model", msg)
-        self.assertIn("mode=notify_only", msg)
+        self.assertEqual(self._hook("PreInvocation"), {})
+        state = self._state()
+        self.assertEqual(state["conversation"]["tokens"], 24_000)
+        self.assertEqual(state["conversation"]["threshold"], 22_000)
+        self.assertNotIn("private", json.dumps(state))
+        self.assertNotIn(".jsonl", json.dumps(state))
+        self._append({"type": "CHECKPOINT", "status": "CANCELED", "input_tokens": 30_000})
+        self.assertEqual(self._state()["conversation"]["tokens"], 24_000)
+        self._append({"type": "CHECKPOINT", "status": "DONE", "input_tokens": 33_000})
+        self.assertTrue(self._state()["conversation"]["compacted"])
+        self.assertIsNone(self._state()["conversation"]["tokens"])
+        self._append({"type": "PLANNER_RESPONSE", "status": "DONE", "input_tokens": 11_000})
+        self.assertEqual(self._state()["conversation"]["tokens"], 11_000)
+        self.assertFalse(self._state()["conversation"]["compacted"])
 
-    def test_dialog_override_precedence_and_clear(self) -> None:
-        resps = self._rpc(
-            [
-                {
-                    "jsonrpc": "2.0",
-                    "id": 1,
-                    "method": "tools/call",
-                    "params": {
-                        "name": "save_autocompact_settings",
-                        "arguments": {
-                            "settings": {
-                                "enabled": True,
-                                "mode": "auto_handoff",
-                                "globalLimitTokens": 200000,
-                                "cooldownMinutes": 10,
-                                "modelLimits": {"gemini-4-hydrogen": {"limitTokens": 500000}},
-                            }
-                        },
-                    },
-                },
-                {
-                    "jsonrpc": "2.0",
-                    "id": 2,
-                    "method": "tools/call",
-                    "params": {
-                        "name": "set_dialog_autocompact_limit",
-                        "arguments": {
-                            "conversationId": "conv-dialog-1",
-                            "limitTokens": 30000,
-                            "label": "Short sprint",
-                        },
-                    },
-                },
-            ]
-        )
-        self.assertEqual(len(resps), 2)
-        reply_text = resps[1]["result"]["content"][0]["text"]
-        self.assertIn("Remembered dialog autocompact limit", reply_text)
+    def test_global_enrollment_and_threshold_precedence(self) -> None:
+        self._hook("SessionStart", "old")
+        self._settings("global", "", 25_000)
+        self._settings("model", "test-model", 30_000)
+        self._append({"type": "PLANNER_RESPONSE", "input_tokens": 500}, "resumed")
+        self._hook("SessionStart", "resumed")
+        self._hook("SessionStart", "new")
+        self.assertIsNone(self._state("old")["conversation"]["threshold"])
+        self.assertIsNone(self._state("resumed")["conversation"]["threshold"])
+        self.assertEqual(self._state("new")["conversation"]["source"], "model")
+        self._settings("model", "test-model", None)
+        self.assertEqual(self._state("new")["conversation"]["threshold"], 25_000)
+        self._settings("global", "", 40_000)
+        self.assertEqual(self._state("new")["conversation"]["threshold"], 40_000)
+        self._settings("conversation", "new", 32_000)
+        self._settings("global", "", None)
+        self.assertEqual(self._state("new")["conversation"]["threshold"], 32_000)
+        self._settings("conversation", "new", None)
+        self._settings("global", "", 20_000)
+        self._hook("SessionStart", "new")
+        self.assertIsNone(self._state("new")["conversation"]["threshold"])
 
-        self._write_transcript(
-            [
+    def test_model_only_and_legacy_default_do_not_enroll(self) -> None:
+        self.data.mkdir()
+        (self.data / "settings.json").write_text(
+            json.dumps(
                 {
-                    "step_index": 1,
-                    "type": "PLANNER_RESPONSE",
-                    "model": "gemini-4-hydrogen",
-                    "input_tokens": 20000,
-                    "cache_read_tokens": 15000,
-                    "output_tokens": 400,
+                    "enabled": True,
+                    "globalLimitTokens": 200_000,
+                    "mode": "cdp_auto",
+                    "modelLimits": {"test-model": {"limitTokens": 30_000}},
+                    "conversationLimits": {"manual": {"limitTokens": 15_000}},
                 }
-            ]
+            )
         )
-        res_dialog = self._run_hook(
-            {
-                "conversationId": "conv-dialog-1",
-                "transcriptPath": str(self.transcript),
-                "modelName": "gemini-4-hydrogen",
-                "cwd": "/tmp/my-project",
-            }
-        )
-        self.assertIn("injectSteps", res_dialog)
-        msg = res_dialog["injectSteps"][0]["systemMessage"]["systemMessage"]
-        self.assertIn("dialog:conv-dialog-1", msg)
+        self._hook("SessionStart")
+        state = self._state()
+        self.assertIsNone(state["globalLimitTokens"])
+        self.assertIsNone(state["conversation"]["threshold"])
+        self.assertEqual(state["modelLimits"], {"test-model": 30_000})
+        self.assertEqual(self._state("manual")["conversation"]["threshold"], 15_000)
+        self._settings("global", "", 200_000)
+        self._hook("SessionStart", "new")
+        self.assertEqual(self._state("new")["conversation"]["threshold"], 30_000)
 
-        state_resp = self._rpc(
-            [
-                {
-                    "jsonrpc": "2.0",
-                    "id": 3,
-                    "method": "tools/call",
-                    "params": {"name": "get_autocompact_state", "arguments": {}},
-                },
-                {
-                    "jsonrpc": "2.0",
-                    "id": 4,
-                    "method": "tools/call",
-                    "params": {
-                        "name": "set_dialog_autocompact_limit",
-                        "arguments": {"conversationId": "conv-dialog-1", "clear": True},
-                    },
-                },
-            ]
+    def test_large_tool_output_keeps_last_usage_and_does_not_enroll_resumed_chat(self) -> None:
+        self._settings("global", "", 25_000)
+        self._append({"type": "PLANNER_RESPONSE", "input_tokens": 30_000})
+        self._append({"type": "TOOL_RESULT", "content": "a" * 600_000})
+        self._hook("SessionStart")
+        conversation = self._state()["conversation"]
+        self.assertEqual(conversation["tokens"], 30_000)
+        self.assertIsNone(conversation["threshold"])
+
+    def test_status_uses_the_same_model_fallback_as_the_panel(self) -> None:
+        self._settings("global", "", 25_000)
+        self._settings("model", "test-model", 30_000)
+        self._hook("SessionStart")
+        self._append({"type": "CHECKPOINT", "status": "DONE"})
+        response = self._invoke(
+            "scripts/check_context.py",
+            {
+                "hookEventName": "PreInvocation",
+                "conversationId": "demo",
+                "lastUserInput": "/autocompact status",
+                "modelName": "auto",
+            },
         )
-        convs = state_resp[0]["result"]["structuredContent"]["detectedConversations"]
-        self.assertIn("conv-dialog-1", convs)
-        self.assertEqual(convs["conv-dialog-1"]["workspace"], "my-project")
+        self.assertEqual(self._state()["conversation"]["threshold"], 30_000)
+        self.assertIn("30,000", response["injectSteps"][0]["systemMessage"]["systemMessage"])
+
+    def test_manual_commands_are_explicit_and_local(self) -> None:
+        response = self._hook("PreInvocation", text="<USER_REQUEST>/autocompact 28k</USER_REQUEST>")
+        self.assertNotIn("terminationBehavior", response)
+        self.assertNotIn("errorMessage", response["injectSteps"][0])
+        self.assertIn("28,000", response["injectSteps"][0]["systemMessage"]["systemMessage"])
+        self.assertEqual(self._state()["conversation"]["threshold"], 28_000)
+        self.assertEqual(self._hook("PreInvocation", text="/compact"), {})
+        self.assertEqual(self._hook("PreInvocation", text="Example\n/autocompact 3k"), {})
         self.assertEqual(
-            state_resp[1]["result"]["structuredContent"]["settings"]["conversationLimits"],
+            self._hook(
+                "PreInvocation", text="Example <USER_REQUEST>/autocompact 3k</USER_REQUEST>"
+            ),
             {},
+        )
+        reply = self._hook(
+            "PreInvocation",
+            text=(
+                "<USER_REQUEST>/autocompact status</USER_REQUEST>"
+                "<ADDITIONAL_METADATA>example</ADDITIONAL_METADATA>"
+            ),
+        )
+        self.assertIn("Autocompact", reply["injectSteps"][0]["systemMessage"]["systemMessage"])
+        follow_up = self._invoke(
+            "scripts/check_context.py",
+            {
+                "hookEventName": "PreInvocation",
+                "conversationId": "demo",
+                "lastUserInput": "/autocompact reset",
+                "invocationNum": 1,
+            },
+        )
+        self.assertEqual(follow_up, {})
+        self.assertEqual(self._state()["conversation"]["threshold"], 28_000)
+        self._hook("PreInvocation", text="/autocompact 999999999m")
+        self.assertEqual(self._state()["conversation"]["threshold"], 28_000)
+        self._hook("PreInvocation", text="/autocompact reset")
+        self.assertIsNone(self._state()["conversation"]["threshold"])
+
+    def test_panel_contract_and_validation(self) -> None:
+        names = {tool["name"]: tool for tool in self._rpc("tools/list")["result"]["tools"]}
+        self.assertEqual(
+            set(names),
+            {
+                "get_autocompact_state",
+                "set_autocompact_limit",
+                "set_autocompact_automatic",
+                "set_autocompact_language",
+                "open_autocompact_settings",
+                "copy_compact_command",
+            },
+        )
+        self.assertEqual(names["get_autocompact_state"]["_meta"]["ui"]["visibility"], ["app"])
+        resource = self._rpc("resources/read", uri="ui://autocompact/settings.html")["result"][
+            "contents"
+        ][0]
+        self.assertIn('role="progressbar"', resource["text"])
+        self.assertIn('id="language"', resource["text"])
+        self.assertIn("简体中文", resource["text"])
+        self.assertIn("Español", resource["text"])
+        self.assertNotIn("ui/message", resource["text"])
+        invalid = self._rpc(
+            "tools/call",
+            name="set_autocompact_limit",
+            arguments={
+                "scope": "conversation",
+                "key": "../other",
+                "tokens": 30_000,
+            },
+        )
+        self.assertIn("error", invalid)
+
+    def test_panel_language_preference_persists(self) -> None:
+        self.assertEqual(self._state()["language"], "auto")
+        updated = self._tool("set_autocompact_language", language="zh", conversationId="demo")
+        self.assertEqual(updated["structuredContent"]["language"], "zh")
+        self.assertEqual(self._state()["language"], "zh")
+        updated = self._tool("set_autocompact_language", language="es", conversationId="demo")
+        self.assertEqual(updated["structuredContent"]["language"], "es")
+        invalid = self._rpc(
+            "tools/call",
+            name="set_autocompact_language",
+            arguments={"language": "fr"},
+        )
+        self.assertIn("error", invalid)
+        self.assertEqual(self._state()["language"], "es")
+        updated = self._tool("set_autocompact_language", language="auto", conversationId="demo")
+        self.assertEqual(updated["structuredContent"]["language"], "auto")
+        (self.data / "settings.json").write_text(json.dumps({"language": "invalid"}))
+        self.assertEqual(self._state()["language"], "auto")
+
+    def test_panel_follows_native_context_and_resolves_conversation_names(self) -> None:
+        app_data = self.root / "antigravity"
+        logs = app_data / "brain/active/.system_generated/logs"
+        logs.mkdir(parents=True)
+        (logs / "transcript_full.jsonl").write_text(
+            '{"type":"PLANNER_RESPONSE","input_tokens":23000}\n'
+        )
+        projects = self.root / "config/projects"
+        projects.mkdir(parents=True)
+        (projects / "alpha.json").write_text('{"name":"Actual Project Name"}')
+        with closing(sqlite3.connect(app_data / "conversation_summaries.db")) as db:
+            db.execute("CREATE TABLE conversation_summaries (conversation_id, title, project_id)")
+            db.executemany(
+                "INSERT INTO conversation_summaries VALUES (?, ?, ?)",
+                [("active", "Active chat", "alpha"), ("other", "Other chat", "")],
+            )
+            db.commit()
+        self.environment["ANTIGRAVITY_APP_DATA_DIR"] = str(app_data)
+        self._hook("SessionStart", "other")
+        meta = {"antigravity.google/conversation_id": "active"}
+        response = self._rpc("tools/call", name="get_autocompact_state", _meta=meta)
+        state = response["result"]["structuredContent"]
+        self.assertEqual(state["conversationId"], "active")
+        self.assertEqual(state["conversation"]["title"], "Active chat")
+        self.assertEqual(state["conversation"]["project"], "Actual Project Name")
+        self.assertEqual(state["conversation"]["tokens"], 23_000)
+        self.assertEqual(state["conversations"]["other"]["title"], "Other chat")
+        self._hook("SessionStart", "active")
+        self.assertEqual(self._state("active")["conversation"]["tokens"], 23_000)
+        switched = self._rpc(
+            "tools/call",
+            name="get_autocompact_state",
+            _meta={"antigravity.google/conversation_id": "other"},
+        )
+        self.assertEqual(switched["result"]["structuredContent"]["conversationId"], "other")
+        selected = self._rpc(
+            "tools/call",
+            name="get_autocompact_state",
+            arguments={"conversationId": "other"},
+            _meta=meta,
+        )
+        self.assertEqual(selected["result"]["structuredContent"]["conversationId"], "other")
+        stale = self._rpc(
+            "tools/call",
+            name="set_autocompact_limit",
+            _meta=meta,
+            arguments={
+                "scope": "conversation",
+                "key": "other",
+                "tokens": 30_000,
+                "followActive": True,
+            },
+        )
+        self.assertIn("error", stale)
+        self.assertIsNone(self._state("other")["conversation"]["override"])
+
+    def test_idle_automatic_compact_submits_only_once_until_usage_falls(self) -> None:
+        self._settings("conversation", "demo", 22_000)
+        set_automatic(self.data, True)
+        self._append({"step_index": 1, "type": "PLANNER_RESPONSE", "input_tokens": 30_000})
+        request = {
+            "hookEventName": "Stop",
+            "conversationId": "demo",
+            "transcriptPath": str(self.root / "demo.jsonl"),
+            "lastUserInput": "Continue",
+            "terminationReason": "NO_TOOL_CALL",
+            "fullyIdle": False,
+        }
+        job = self.data / "compact-queue" / "demo.json"
+        self.assertEqual(self._invoke("scripts/check_context.py", request), {})
+        self.assertFalse(job.exists())
+        request["fullyIdle"] = True
+        self.assertEqual(self._invoke("scripts/check_context.py", request), {})
+        self.assertTrue(job.exists())
+        client = NativeCompact(
+            {
+                "ANTIGRAVITY_LS_ADDRESS": "127.0.0.1:12345",
+                "ANTIGRAVITY_CSRF_TOKEN": "test-only",
+            }
+        )
+        command = {"name": "compact", "type": "SLASH_COMMAND_TYPE_SYSTEM"}
+        with (
+            patch.object(client, "find_command", return_value=command),
+            patch.object(client, "submit") as send,
+        ):
+            dispatch(self.data, job, client)
+            send.assert_called_once_with("demo", command)
+        self.assertEqual(read_json(self.data / "compact-attempts/demo.json")["status"], "accepted")
+        self._append({"step_index": 2, "type": "CHECKPOINT", "status": "DONE"})
+        self._append({"step_index": 3, "type": "PLANNER_RESPONSE", "input_tokens": 26_000})
+        self._invoke("scripts/check_context.py", request)
+        self.assertFalse(job.exists())
+        self._append({"step_index": 4, "type": "PLANNER_RESPONSE", "input_tokens": 21_000})
+        self._invoke("scripts/check_context.py", request)
+        self._append({"step_index": 5, "type": "PLANNER_RESPONSE", "input_tokens": 24_000})
+        self._invoke("scripts/check_context.py", request)
+        self.assertTrue(job.exists())
+        with (
+            patch.object(client, "find_command", side_effect=TimeoutError),
+            patch.object(client, "submit") as send,
+        ):
+            dispatch(self.data, job, client)
+            send.assert_not_called()
+        self.assertEqual(
+            read_json(self.data / "compact-attempts/demo.json")["status"], "unavailable"
+        )
+        self._append({"step_index": 6, "type": "PLANNER_RESPONSE", "input_tokens": 24_500})
+        self._invoke("scripts/check_context.py", request)
+        self.assertTrue(job.exists())
+
+        def find_then_disable(_: str) -> dict[str, str]:
+            set_automatic(self.data, False)
+            return command
+
+        with (
+            patch.object(client, "find_command", side_effect=find_then_disable),
+            patch.object(client, "submit") as send,
+        ):
+            dispatch(self.data, job, client)
+            send.assert_not_called()
+
+    def test_native_dispatch_uses_registered_system_scope_item(self) -> None:
+        client = NativeCompact(
+            {
+                "ANTIGRAVITY_LS_ADDRESS": "127.0.0.1:12345",
+                "ANTIGRAVITY_CSRF_TOKEN": "test-only",
+            }
+        )
+        command = {"name": "compact", "type": "SLASH_COMMAND_TYPE_SYSTEM"}
+        registry = {"commands": [{"title": "compact", "info": command}]}
+        with patch.object(client, "_call", side_effect=[registry, {}]) as call:
+            client.submit("demo", client.find_command("demo"))
+        self.assertEqual(
+            call.call_args_list[1].args,
+            (
+                "SendUserCascadeMessage",
+                {
+                    "cascadeId": "demo",
+                    "items": [{"item": {"slashCommand": {"info": command}}}],
+                    "deliveryStrategy": "MESSAGE_DELIVERY_STRATEGY_WHEN_IDLE",
+                },
+            ),
         )
 
 

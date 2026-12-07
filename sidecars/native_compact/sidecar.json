@@ -1,0 +1,7 @@
+{
+  "display_name": "Autocompact native worker",
+  "description": "Submits native Compact commands for opted-in desktop conversations when idle.",
+  "command": "python3",
+  "args": ["worker.py"],
+  "restart_policy": "on-failure"
+}

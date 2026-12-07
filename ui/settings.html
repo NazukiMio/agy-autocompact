@@ -1,653 +1,814 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Autocompact Settings</title>
-    <style>
-      :root {
-        color-scheme: light dark;
-        --ac-bg-primary: #ffffff;
-        --ac-bg-secondary: #f6f8fa;
-        --ac-text-primary: #1f2328;
-        --ac-text-secondary: #59636e;
-        --ac-border-primary: #d0d7de;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --ac-bg-primary: #0d1117;
-          --ac-bg-secondary: #161b22;
-          --ac-text-primary: #e6edf3;
-          --ac-text-secondary: #8b949e;
-          --ac-border-primary: #30363d;
-        }
-      }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        padding: 16px;
-        background: var(--color-background-primary, var(--ac-bg-primary));
-        color: var(--color-text-primary, var(--ac-text-primary));
-        font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
-        font-size: 14px;
-        line-height: 1.45;
-        font-variant-numeric: tabular-nums;
-      }
-      .wrap {
-        max-width: 680px;
-        margin: 0 auto;
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-      }
-      header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 12px;
-        flex-wrap: wrap;
-      }
-      h1 {
-        margin: 0;
-        font-size: 16px;
-        font-weight: 600;
-      }
-      .sub {
-        color: var(--color-text-secondary, var(--ac-text-secondary));
-        font-size: 12px;
-        margin-top: 2px;
-      }
-      .card {
-        background: var(--color-background-secondary, var(--ac-bg-secondary));
-        border: 1px solid var(--color-border-primary, var(--ac-border-primary));
-        border-radius: 10px;
-        padding: 14px;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        min-width: 0;
-      }
-      .card h2 {
-        margin: 0;
-        font-size: 13px;
-        font-weight: 600;
-      }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-        gap: 10px;
-      }
-      label {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        font-size: 12px;
-        color: var(--color-text-secondary, var(--ac-text-secondary));
-        min-width: 0;
-      }
-      input[type="number"],
-      input[type="text"],
-      select {
-        width: 100%;
-        min-height: 38px;
-        padding: 7px 10px;
-        border-radius: 6px;
-        border: 1px solid var(--color-border-primary, var(--ac-border-primary));
-        background: var(--color-background-primary, var(--ac-bg-primary));
-        color: var(--color-text-primary, var(--ac-text-primary));
-        font-size: 14px;
-      }
-      .row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        flex-wrap: wrap;
-      }
-      .toggle {
-        display: inline-flex;
-        flex-direction: row;
-        align-items: center;
-        gap: 8px;
-        min-height: 44px;
-        cursor: pointer;
-        font-size: 13px;
-        color: var(--color-text-primary, var(--ac-text-primary));
-      }
-      button {
-        min-height: 44px;
-        padding: 8px 14px;
-        border-radius: 6px;
-        border: 1px solid var(--color-border-primary, var(--ac-border-primary));
-        background: var(--color-background-primary, var(--ac-bg-primary));
-        color: var(--color-text-primary, var(--ac-text-primary));
-        font-size: 13px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: opacity 150ms ease;
-      }
-      button:disabled {
-        opacity: 0.55;
-        cursor: default;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        button {
-          transition: none;
-        }
-      }
-      .item {
-        background: var(--color-background-primary, var(--ac-bg-primary));
-        border: 1px solid var(--color-border-primary, var(--ac-border-primary));
-        border-radius: 8px;
-        padding: 10px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        min-width: 0;
-      }
-      .item-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        flex-wrap: wrap;
-      }
-      .mono-name {
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 12px;
-        font-weight: 600;
-        word-break: break-all;
-      }
-      .badge {
-        font-size: 11px;
-        padding: 2px 8px;
-        border-radius: 999px;
-        border: 1px solid var(--color-border-primary, var(--ac-border-primary));
-        color: var(--color-text-secondary, var(--ac-text-secondary));
-      }
-      .status {
-        font-size: 12px;
-        color: var(--color-text-secondary, var(--ac-text-secondary));
-      }
-      .add-row {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-      }
-      .add-row input {
-        flex: 1;
-        min-height: 44px;
-      }
-      .list {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      @media (max-width: 520px) {
-        input[type="number"],
-        input[type="text"],
-        select {
-          font-size: 16px;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <main class="wrap">
-      <header>
-        <div>
-          <h1>Autocompact Settings</h1>
-          <div class="sub">
-            Priority: Dialog limit &gt; Model limit &gt; Global limit (auto-saves on edit).
-          </div>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Autocompact</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font: 13px/1.45 system-ui, sans-serif;
+      --surface: var(--color-background-primary, light-dark(#fff, #1a1b20));
+      --panel: var(--color-background-secondary, light-dark(#f5f6f9, #21232a));
+      --text: var(--color-text-primary, light-dark(#20232d, #eceef6));
+      --muted: var(--color-text-secondary, light-dark(#525c6e, #a9b0c1));
+      --border: var(--color-border-primary, light-dark(#dce0e8, #3a3e4b));
+      --accent: light-dark(#4a55bf, #a4acff);
+      --warning: light-dark(#885100, #f3bb62);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--surface); color: var(--text); }
+    main { max-width: 39rem; margin: auto; padding: 18px clamp(12px, 4vw, 23px) 25px; }
+    h1 { font-size: 19px; line-height: 1.15; font-weight: 640; letter-spacing: -.025em; margin: 0; }
+    .toolbar, .line, .controls, .toolbar-actions { display: flex; align-items: center; gap: 8px; }
+    .toolbar, .line { justify-content: space-between; }
+    .toolbar { margin-bottom: 13px; flex-wrap: wrap; }
+    .toolbar-actions { gap: 6px; min-width: 0; }
+    .meter { padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+    .meter label { font-size: 12px; color: var(--muted); }
+    .conversation-header { margin-bottom: 5px; }
+    #followActive, #language { min-height: 27px; padding: 2px 7px; font-size: 12px; }
+    #language { width: auto; min-width: 0; }
+    #followActive[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+    #conversation { width: 100%; }
+    .amount { display: block; margin-top: 12px; font-size: 25px; font-weight: 620; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+    .threshold { margin-bottom: 8px; }
+    .muted, small { color: var(--muted); }
+    .track { height: 5px; background: var(--border); border-radius: 8px; overflow: hidden; }
+    .fill { height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width 180ms ease; }
+    .meter[data-near] .fill { background: var(--warning); }
+    .meter[data-near] .distance { color: var(--warning); }
+    .distance { margin: 7px 0 0; color: var(--muted); }
+    #compactHelp { margin-top: 10px; }
+    #compactHelp p { margin: 0 0 6px; }
+    section.settings { margin-top: 15px; }
+    .field { border-top: 1px solid var(--border); padding: 11px 0; }
+    .field label, summary { font-weight: 610; }
+    .field label { display: block; margin-bottom: 5px; }
+    .field small { display: block; margin-top: 5px; }
+    input, select, button { font: inherit; color: inherit; }
+    input, select, button { min-height: 31px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); }
+    input, select { padding: 5px 8px; }
+    input { min-width: 0; flex: 1 1 8rem; }
+    button { padding: 4px 9px; cursor: pointer; white-space: nowrap; }
+    button:hover { border-color: var(--accent); }
+    button:disabled { opacity: .48; cursor: default; }
+    button.primary { color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    details summary { cursor: pointer; }
+    details[open] summary { margin-bottom: 7px; }
+    .model { margin: 7px 0; }
+    #modelName { width: 100%; margin-bottom: 7px; }
+    #feedback { min-height: 1.4em; margin: 6px 0 0; color: var(--muted); }
+    #feedback[data-error] { color: var(--warning); }
+    @media (max-width: 330px) { .controls { flex-wrap: wrap; } }
+    @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
+  </style>
+</head>
+<body>
+<main>
+  <header class="toolbar">
+    <h1>Autocompact</h1>
+    <div class="toolbar-actions">
+      <select id="language" aria-label="Language">
+        <option value="auto">Auto</option>
+        <option value="zh">简体中文</option>
+        <option value="en">English</option>
+        <option value="es">Español</option>
+      </select>
+      <button id="refresh" type="button">Refresh</button>
+    </div>
+  </header>
+  <section class="meter" id="meter" aria-label="Context usage">
+    <div class="line conversation-header">
+      <label id="conversationLabel" for="conversation">Conversation</label>
+      <button id="followActive" type="button" aria-pressed="true" disabled>Follow active</button>
+    </div>
+    <select id="conversation"><option value="">Select a conversation</option></select>
+    <strong class="amount" id="usage">—</strong>
+    <div class="threshold muted" id="threshold">Context usage</div>
+    <div class="track" id="track" role="progressbar" aria-label="Usage towards plugin threshold" hidden>
+      <div class="fill" id="fill"></div>
+    </div>
+    <p class="distance" id="distance">Waiting for conversation data.</p>
+    <div id="compactHelp" hidden>
+      <p id="compactHelpText">Choose <strong>Compact</strong> in the composer’s slash menu, then submit.</p>
+      <button id="copy" class="primary" type="button">Copy /compact</button>
+    </div>
+  </section>
+  <section class="settings" id="settingsSection" aria-label="Threshold settings">
+    <div class="field">
+      <div class="line">
+        <label id="automaticLabel" for="automatic">Automatic native compaction</label>
+        <button id="automatic" type="button" aria-pressed="false" disabled>Enable</button>
+      </div>
+      <small id="automaticStatus">Compacts enrolled conversations after an idle turn.</small>
+    </div>
+    <form class="field" id="dialogForm">
+      <label id="dialogLabel" for="dialogLimit">This conversation</label>
+      <div class="controls">
+        <input id="dialogLimit" type="number" min="1" max="100000000" step="1" placeholder="Tokens" required>
+        <button id="saveDialog" class="primary">Save</button>
+        <button id="clearDialog" type="button">Reset</button>
+      </div>
+    </form>
+    <form class="field" id="globalForm">
+      <label id="globalLabel" for="globalLimit">Default for new conversations</label>
+      <div class="controls">
+        <input id="globalLimit" type="number" min="1" max="100000000" step="1" placeholder="Off" required>
+        <button id="saveGlobal" class="primary">Save</button>
+        <button id="clearGlobal" type="button">Clear</button>
+      </div>
+      <small id="globalStatus">New conversations start in monitor-only mode.</small>
+    </form>
+    <details class="field">
+      <summary id="modelSummary">Model thresholds</summary>
+      <form class="model" id="modelForm">
+        <input id="modelName" list="modelOptions" maxlength="160" placeholder="Choose or enter a model ID" aria-label="Model ID" required>
+        <datalist id="modelOptions"></datalist>
+        <div class="controls">
+          <input id="modelLimit" type="number" min="1" max="100000000" step="1" placeholder="Inherit" aria-label="Model threshold in tokens" required>
+          <button id="saveModel" class="primary">Save</button>
+          <button id="clearModel" type="button">Reset</button>
         </div>
-        <div style="display: flex; align-items: center; gap: 10px">
-          <span id="status" class="status" role="status" aria-live="polite">Connecting...</span>
-          <button id="refreshBtn" type="button">Refresh</button>
-        </div>
-      </header>
+      </form>
+      <small id="modelNote">Model thresholds apply to conversations enrolled by the global default.</small>
+    </details>
+  </section>
+  <p id="feedback" role="status" aria-live="polite"></p>
+</main>
+<script type="module">
+  const $ = id => document.getElementById(id);
+  const STRINGS = {
+    en: {
+      htmlLang: 'en',
+      intlLocale: 'en',
+      title: 'Autocompact',
+      languageLabel: 'Language',
+      autoOption: 'Auto',
+      refresh: 'Refresh',
+      meterAria: 'Context usage',
+      conversationLabel: 'Conversation',
+      followActive: 'Follow active',
+      selectConversation: 'Select a conversation',
+      contextUsage: 'Context usage',
+      trackAria: 'Usage towards plugin threshold',
+      waitingData: 'Waiting for conversation data.',
+      compactHelpPrefix: 'Choose ',
+      compactHelpSuffix: ' in the composer’s slash menu, then submit.',
+      copyCompact: 'Copy /compact',
+      settingsAria: 'Threshold settings',
+      automaticLabel: 'Automatic native compaction',
+      enable: 'Enable',
+      disable: 'Disable',
+      automaticIdle: 'Compacts enrolled conversations after an idle turn.',
+      automaticWaiting: 'Waiting for Antigravity to start the native worker.',
+      automaticEnabled: 'Enabled for enrolled conversations after an idle turn.',
+      dialogLabel: 'This conversation',
+      tokensPlaceholder: 'Tokens',
+      save: 'Save',
+      reset: 'Reset',
+      clear: 'Clear',
+      globalLabel: 'Default for new conversations',
+      offPlaceholder: 'Off',
+      globalOff: 'New conversations start in monitor-only mode.',
+      globalInherit: limit => `New conversations inherit ${limit} tokens.`,
+      modelSummary: 'Model thresholds',
+      modelNamePlaceholder: 'Choose or enter a model ID',
+      modelNameAria: 'Model ID',
+      modelLimitPlaceholder: 'Inherit',
+      modelLimitAria: 'Model threshold in tokens',
+      modelNote: 'Model thresholds apply to conversations enrolled by the global default.',
+      sources: { conversation: 'This conversation', model: 'Model threshold', global: 'Global default' },
+      usageTokens: used => `${used} tokens`,
+      thresholdWithSource: (limit, source) => `${limit} plugin threshold · ${source}`,
+      openBeside: 'Open this panel beside a conversation or choose one here.',
+      selectToView: 'Select a conversation to view its context.',
+      loadingUsage: 'Loading conversation usage…',
+      compactedWaiting: 'Compacted · waiting for updated usage.',
+      waitingSample: 'Waiting for a context usage sample.',
+      monitorOnly: 'Monitor only · no plugin threshold.',
+      thresholdReached: 'Threshold reached',
+      tokensRemaining: remaining => `${remaining} tokens until the threshold`,
+      nativeRequested: 'Native Compact requested.',
+      nativeUnconfirmed: 'Automatic Compact could not be confirmed.',
+      nativeUnavailable: 'Automatic Compact is currently unavailable.',
+      noProject: 'No project',
+      untitledConversation: 'Untitled conversation',
+      tryRefresh: msg => `${msg} Try Refresh.`,
+      reopenReconnect: msg => `${msg} Reopen the panel to reconnect.`,
+      savingThreshold: 'Saving threshold…',
+      thresholdCleared: 'Threshold cleared.',
+      thresholdSaved: 'Threshold saved.',
+      automaticTurnedOn: 'Automatic compaction enabled.',
+      automaticTurnedOff: 'Automatic compaction disabled.',
+      languageUpdated: 'Language updated.',
+      copiedCompact: 'Copied. Paste into the composer, select Compact, then submit.',
+      errors: {
+        'Antigravity did not respond.': 'Antigravity did not respond.',
+        'The action could not be completed.': 'The action could not be completed.',
+        'No data returned.': 'No data returned.',
+        'Restart Autocompact from Plugins → Autocompact → MCP, then reopen this panel.':
+          'Restart Autocompact from Plugins → Autocompact → MCP, then reopen this panel.',
+      },
+    },
+    zh: {
+      htmlLang: 'zh-CN',
+      intlLocale: 'zh-CN',
+      title: 'Autocompact',
+      languageLabel: '界面语言',
+      autoOption: '自动',
+      refresh: '刷新',
+      meterAria: '上下文用量',
+      conversationLabel: '对话',
+      followActive: '跟随当前',
+      selectConversation: '选择一个对话',
+      contextUsage: '上下文用量',
+      trackAria: '插件阈值使用进度',
+      waitingData: '等待对话数据。',
+      compactHelpPrefix: '在输入框的斜杠菜单中选择 ',
+      compactHelpSuffix: '，然后发送。',
+      copyCompact: '复制 /compact',
+      settingsAria: '阈值设置',
+      automaticLabel: '自动原生压缩',
+      enable: '开启',
+      disable: '关闭',
+      automaticIdle: '在已启用对话的轮次空闲后自动执行原生压缩。',
+      automaticWaiting: '等待 Antigravity 启动原生后台组件。',
+      automaticEnabled: '已开启：达阈值的对话在轮次空闲后自动压缩。',
+      dialogLabel: '当前对话',
+      tokensPlaceholder: 'Token 数',
+      save: '保存',
+      reset: '重置',
+      clear: '清除',
+      globalLabel: '新对话默认阈值',
+      offPlaceholder: '关闭',
+      globalOff: '新建对话默认仅监测、不设阈值。',
+      globalInherit: limit => `新建对话默认继承 ${limit} tokens。`,
+      modelSummary: '模型专属阈值',
+      modelNamePlaceholder: '选择或输入模型 ID',
+      modelNameAria: '模型 ID',
+      modelLimitPlaceholder: '继承默认',
+      modelLimitAria: '模型阈值（token）',
+      modelNote: '模型阈值仅对通过全局默认启用的对话生效。',
+      sources: { conversation: '当前对话', model: '模型阈值', global: '全局默认' },
+      usageTokens: used => `${used} tokens`,
+      thresholdWithSource: (limit, source) => `插件阈值 ${limit} · ${source}`,
+      openBeside: '请在对话侧边打开此面板，或在此选择一个对话。',
+      selectToView: '选择一个对话以查看其上下文用量。',
+      loadingUsage: '正在加载对话用量…',
+      compactedWaiting: '已压缩 · 等待更新用量数据。',
+      waitingSample: '等待上下文用量采样。',
+      monitorOnly: '仅监测 · 未设置插件阈值。',
+      thresholdReached: '已达到阈值',
+      tokensRemaining: remaining => `距离阈值还有 ${remaining} tokens`,
+      nativeRequested: '已请求原生 Compact。',
+      nativeUnconfirmed: '无法确认自动 Compact 是否成功。',
+      nativeUnavailable: '自动 Compact 当前不可用。',
+      noProject: '无项目',
+      untitledConversation: '未命名对话',
+      tryRefresh: msg => msg.endsWith('。') ? `${msg}请尝试刷新。` : `${msg} 请尝试刷新。`,
+      reopenReconnect: msg => msg.endsWith('。') ? `${msg}请重新打开面板以重连。` : `${msg} 请重新打开面板以重连。`,
+      savingThreshold: '正在保存阈值…',
+      thresholdCleared: '阈值已清除。',
+      thresholdSaved: '阈值已保存。',
+      automaticTurnedOn: '已开启自动压缩。',
+      automaticTurnedOff: '已关闭自动压缩。',
+      languageUpdated: '界面语言已更新。',
+      copiedCompact: '已复制。请粘贴到输入框，选择 Compact 后发送。',
+      errors: {
+        'Antigravity did not respond.': 'Antigravity 未响应。',
+        'The action could not be completed.': '操作未能完成。',
+        'No data returned.': '未返回数据。',
+        'Restart Autocompact from Plugins → Autocompact → MCP, then reopen this panel.':
+          '请先在 插件 → Autocompact → MCP 中重启服务，再重新打开此面板。',
+        'Open this panel from the installed Antigravity plugin.':
+          '请从已安装的 Antigravity 插件打开此面板。',
+        'Antigravity configuration is not a JSON object.': 'Antigravity 配置文件格式无效。',
+        'Antigravity Sidecar configuration is invalid.': 'Antigravity 后台组件配置无效。',
+        'Autocompact Sidecar configuration is invalid.': 'Autocompact 后台组件配置无效。',
+        'Clipboard unavailable. Type /compact in the Antigravity composer.':
+          '剪贴板不可用，请在输入框中直接输入 /compact。',
+        'Choose whether to enable automatic compaction.': '请选择是否开启自动压缩。',
+        'Provide a threshold or clear it.': '请输入阈值或将其清除。',
+        'The active conversation changed. Reloading its threshold.':
+          '当前活跃对话已切换，正在重新加载阈值。',
+        'Unknown Autocompact tool.': '未知的 Autocompact 工具。',
+        'Unknown threshold scope.': '未知的阈值范围。',
+        'Select a conversation first.': '请先选择一个对话。',
+        'Enter a model ID of up to 160 characters.': '请输入不超过 160 个字符的模型 ID。',
+        'Enter a whole number from 1 to 100,000,000 tokens.':
+          '请输入 1 到 100,000,000 之间的整数 token。',
+        'Choose auto, en, zh, or es.': '请选择自动、中文、English 或 Español。',
+      },
+    },
+    es: {
+      htmlLang: 'es',
+      intlLocale: 'es',
+      title: 'Autocompact',
+      languageLabel: 'Idioma',
+      autoOption: 'Auto',
+      refresh: 'Actualizar',
+      meterAria: 'Uso de contexto',
+      conversationLabel: 'Conversación',
+      followActive: 'Seguir activa',
+      selectConversation: 'Selecciona una conversación',
+      contextUsage: 'Uso de contexto',
+      trackAria: 'Uso respecto al umbral del plugin',
+      waitingData: 'Esperando datos de la conversación.',
+      compactHelpPrefix: 'Elige ',
+      compactHelpSuffix: ' en el menú de barra del editor y envíalo.',
+      copyCompact: 'Copiar /compact',
+      settingsAria: 'Ajustes de umbral',
+      automaticLabel: 'Compactación nativa automática',
+      enable: 'Activar',
+      disable: 'Desactivar',
+      automaticIdle: 'Compacta conversaciones inscritas al quedar inactivo el turno.',
+      automaticWaiting: 'Esperando a que Antigravity inicie el proceso nativo.',
+      automaticEnabled: 'Activado para conversaciones inscritas al finalizar un turno.',
+      dialogLabel: 'Esta conversación',
+      tokensPlaceholder: 'Tokens',
+      save: 'Guardar',
+      reset: 'Restablecer',
+      clear: 'Borrar',
+      globalLabel: 'Predeterminado para nuevas',
+      offPlaceholder: 'Desactivado',
+      globalOff: 'Las nuevas conversaciones empiezan solo en modo monitor.',
+      globalInherit: limit => `Las nuevas conversaciones heredan ${limit} tokens.`,
+      modelSummary: 'Umbrales por modelo',
+      modelNamePlaceholder: 'Elige o escribe un ID de modelo',
+      modelNameAria: 'ID del modelo',
+      modelLimitPlaceholder: 'Heredar',
+      modelLimitAria: 'Umbral del modelo en tokens',
+      modelNote: 'Los umbrales por modelo se aplican a conversaciones inscritas por el valor global.',
+      sources: { conversation: 'Esta conversación', model: 'Umbral del modelo', global: 'Valor global' },
+      usageTokens: used => `${used} tokens`,
+      thresholdWithSource: (limit, source) => `Umbral del plugin ${limit} · ${source}`,
+      openBeside: 'Abre este panel junto a una conversación o elige una aquí.',
+      selectToView: 'Selecciona una conversación para ver su contexto.',
+      loadingUsage: 'Cargando uso de la conversación…',
+      compactedWaiting: 'Compactado · esperando uso actualizado.',
+      waitingSample: 'Esperando una muestra de uso de contexto.',
+      monitorOnly: 'Solo monitor · sin umbral del plugin.',
+      thresholdReached: 'Umbral alcanzado',
+      tokensRemaining: remaining => `Faltan ${remaining} tokens para el umbral`,
+      nativeRequested: 'Compact nativo solicitado.',
+      nativeUnconfirmed: 'No se pudo confirmar Compact automático.',
+      nativeUnavailable: 'Compact automático no está disponible ahora.',
+      noProject: 'Sin proyecto',
+      untitledConversation: 'Conversación sin título',
+      tryRefresh: msg => `${msg} Prueba a actualizar.`,
+      reopenReconnect: msg => `${msg} Vuelve a abrir el panel para reconectar.`,
+      savingThreshold: 'Guardando umbral…',
+      thresholdCleared: 'Umbral borrado.',
+      thresholdSaved: 'Umbral guardado.',
+      automaticTurnedOn: 'Compactación automática activada.',
+      automaticTurnedOff: 'Compactación automática desactivada.',
+      languageUpdated: 'Idioma actualizado.',
+      copiedCompact: 'Copiado. Pégalo en el editor, elige Compact y envíalo.',
+      errors: {
+        'Antigravity did not respond.': 'Antigravity no respondió.',
+        'The action could not be completed.': 'No se pudo completar la acción.',
+        'No data returned.': 'No se devolvieron datos.',
+        'Restart Autocompact from Plugins → Autocompact → MCP, then reopen this panel.':
+          'Reinicia Autocompact en Plugins → Autocompact → MCP y vuelve a abrir este panel.',
+        'Open this panel from the installed Antigravity plugin.':
+          'Abre este panel desde el plugin instalado de Antigravity.',
+        'Antigravity configuration is not a JSON object.':
+          'La configuración de Antigravity no es un objeto JSON válido.',
+        'Antigravity Sidecar configuration is invalid.':
+          'La configuración del proceso secundario de Antigravity no es válida.',
+        'Autocompact Sidecar configuration is invalid.':
+          'La configuración del proceso secundario de Autocompact no es válida.',
+        'Clipboard unavailable. Type /compact in the Antigravity composer.':
+          'Portapapeles no disponible. Escribe /compact en el editor de Antigravity.',
+        'Choose whether to enable automatic compaction.':
+          'Elige si quieres activar la compactación automática.',
+        'Provide a threshold or clear it.': 'Indica un umbral o bórralo.',
+        'The active conversation changed. Reloading its threshold.':
+          'La conversación activa cambió. Recargando su umbral.',
+        'Unknown Autocompact tool.': 'Herramienta de Autocompact desconocida.',
+        'Unknown threshold scope.': 'Ámbito de umbral desconocido.',
+        'Select a conversation first.': 'Selecciona primero una conversación.',
+        'Enter a model ID of up to 160 characters.':
+          'Introduce un ID de modelo de hasta 160 caracteres.',
+        'Enter a whole number from 1 to 100,000,000 tokens.':
+          'Introduce un número entero entre 1 y 100,000,000 tokens.',
+        'Choose auto, en, zh, or es.': 'Elige auto, en, zh o es.',
+      },
+    },
+  };
+  const pending = new Map();
+  let requestId = 0;
+  let selected = '';
+  let followActive = true;
+  let conversations = {};
+  let state = null;
+  let loadedConversation = null;
+  let refreshing = false;
+  let saving = false;
+  let revision = 0;
+  let hostLocale = '';
+  let localLanguage = 'auto';
+  let activeLang = 'en';
+  let format = new Intl.NumberFormat('en');
 
-      <section class="card">
-        <div class="row">
-          <label class="toggle">
-            <input id="enabled" type="checkbox" />
-            <span>Enable automatic context compaction</span>
-          </label>
-        </div>
+  function normalizeLocale(raw) {
+    const lower = String(raw || '').trim().toLowerCase().replace(/_/g, '-');
+    if (lower.startsWith('zh')) return 'zh';
+    if (lower.startsWith('es')) return 'es';
+    if (lower.startsWith('en')) return 'en';
+    return '';
+  }
+  function resolveLanguage() {
+    const pref = state ? state.language : localLanguage;
+    if (pref === 'zh' || pref === 'en' || pref === 'es') return pref;
+    return normalizeLocale(hostLocale) || normalizeLocale(navigator.language) || 'en';
+  }
+  function dict() {
+    return STRINGS[activeLang] || STRINGS.en;
+  }
+  function translateError(message) {
+    return dict().errors[message] || message;
+  }
+  function applyLocale() {
+    activeLang = resolveLanguage();
+    const t = dict();
+    format = new Intl.NumberFormat(t.intlLocale);
+    document.documentElement.lang = t.htmlLang;
+    document.title = t.title;
+    $('language').setAttribute('aria-label', t.languageLabel);
+    $('language').options[0].textContent = t.autoOption;
+    $('refresh').textContent = t.refresh;
+    $('meter').setAttribute('aria-label', t.meterAria);
+    $('conversationLabel').textContent = t.conversationLabel;
+    $('followActive').textContent = t.followActive;
+    $('track').setAttribute('aria-label', t.trackAria);
+    const strong = document.createElement('strong');
+    strong.textContent = 'Compact';
+    $('compactHelpText').replaceChildren(
+      document.createTextNode(t.compactHelpPrefix),
+      strong,
+      document.createTextNode(t.compactHelpSuffix),
+    );
+    $('copy').textContent = t.copyCompact;
+    $('settingsSection').setAttribute('aria-label', t.settingsAria);
+    $('automaticLabel').textContent = t.automaticLabel;
+    $('dialogLabel').textContent = t.dialogLabel;
+    $('dialogLimit').placeholder = t.tokensPlaceholder;
+    $('saveDialog').textContent = t.save;
+    $('clearDialog').textContent = t.reset;
+    $('globalLabel').textContent = t.globalLabel;
+    $('globalLimit').placeholder = t.offPlaceholder;
+    $('saveGlobal').textContent = t.save;
+    $('clearGlobal').textContent = t.clear;
+    $('modelSummary').textContent = t.modelSummary;
+    $('modelName').placeholder = t.modelNamePlaceholder;
+    $('modelName').setAttribute('aria-label', t.modelNameAria);
+    $('modelLimit').placeholder = t.modelLimitPlaceholder;
+    $('modelLimit').setAttribute('aria-label', t.modelLimitAria);
+    $('saveModel').textContent = t.save;
+    $('clearModel').textContent = t.reset;
+    $('modelNote').textContent = t.modelNote;
+    if (!state) {
+      $('conversation').options[0].textContent = t.selectConversation;
+      $('threshold').textContent = t.contextUsage;
+      $('distance').textContent = t.waitingData;
+      $('automatic').textContent = t.enable;
+      $('automaticStatus').textContent = t.automaticIdle;
+      $('globalStatus').textContent = t.globalOff;
+    }
+  }
 
-        <div class="grid">
-          <label>
-            <span>Trigger Mode</span>
-            <select id="mode">
-              <option value="auto_handoff">Auto-handoff (new conversation)</option>
-              <option value="notify_only">Notify only (recommend /compact)</option>
-            </select>
-          </label>
-          <label>
-            <span>Global Token Limit</span>
-            <input id="globalLimitTokens" type="number" min="1000" step="10000" />
-          </label>
-          <label>
-            <span>Cooldown (Minutes)</span>
-            <input id="cooldownMinutes" type="number" min="0" step="1" />
-          </label>
-        </div>
-      </section>
-
-      <section class="card">
-        <h2>Per-Model Token Limits</h2>
-        <div class="sub">
-          Detected automatically from Antigravity turns, or add a model ID below.
-        </div>
-        <div class="add-row">
-          <input id="newModelName" type="text" aria-label="New model ID" placeholder="Add model ID (e.g. gemini-4-hydrogen)" />
-          <button id="addModelBtn" type="button">Add</button>
-        </div>
-        <div id="modelsList" class="list"></div>
-      </section>
-
-      <section class="card">
-        <h2>Per-Dialog Token Limits</h2>
-        <div class="sub">
-          Remembered token limits for specific conversations.
-        </div>
-        <div class="add-row">
-          <input id="newDialogId" type="text" aria-label="New conversation ID" placeholder="Add conversation ID" />
-          <button id="addDialogBtn" type="button">Add</button>
-        </div>
-        <div id="dialogsList" class="list"></div>
-      </section>
-    </main>
-
-    <script type="module">
-      class McpAppBridge {
-        constructor(appInfo) {
-          this.appInfo = appInfo;
-          this.nextId = 1;
-          this.pending = new Map();
-          this.hostContext = null;
-          this.ontoolresult = null;
-          this.onhostcontextchanged = null;
-
-          window.addEventListener("message", (event) => {
-            const msg = event.data;
-            if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return;
-
-            if (Object.prototype.hasOwnProperty.call(msg, "id") && this.pending.has(msg.id)) {
-              const { resolve, reject } = this.pending.get(msg.id);
-              this.pending.delete(msg.id);
-              if (msg.error) {
-                reject(new Error(msg.error.message || "RPC error"));
-              } else {
-                resolve(msg.result);
-              }
-              return;
-            }
-
-            if (msg.method === "ui/notifications/tool-result" && this.ontoolresult) {
-              this.ontoolresult(msg.params);
-            } else if (msg.method === "ui/notifications/host-context-changed") {
-              this.hostContext = { ...(this.hostContext || {}), ...(msg.params || {}) };
-              if (this.onhostcontextchanged) this.onhostcontextchanged(this.hostContext);
-            }
-          });
-        }
-
-        request(method, params) {
-          const id = this.nextId++;
-          return new Promise((resolve, reject) => {
-            const timer = setTimeout(() => {
-              if (this.pending.has(id)) {
-                this.pending.delete(id);
-                reject(new Error(`Timed out waiting for ${method}`));
-              }
-            }, 8000);
-            this.pending.set(id, {
-              resolve: (val) => {
-                clearTimeout(timer);
-                resolve(val);
-              },
-              reject: (err) => {
-                clearTimeout(timer);
-                reject(err);
-              },
-            });
-            window.parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
-          });
-        }
-
-        notify(method, params) {
-          window.parent.postMessage({ jsonrpc: "2.0", method, params }, "*");
-        }
-
-        async connect() {
-          const initResult = await this.request("ui/initialize", {
-            protocolVersion: "2026-01-26",
-            appInfo: this.appInfo,
-            appCapabilities: {},
-          });
-          this.hostContext = initResult?.hostContext || null;
-          this.notify("ui/notifications/initialized", {});
-          return initResult;
-        }
-
-        getHostContext() {
-          return this.hostContext;
-        }
-
-        callServerTool(params) {
-          return this.request("tools/call", params);
-        }
-      }
-
-      function applyHostTheme(ctx) {
-        if (!ctx) return;
-        if (ctx.theme) {
-          document.documentElement.dataset.theme = ctx.theme;
-          document.documentElement.style.colorScheme = ctx.theme;
-        }
-        const vars = ctx.styles?.variables;
-        if (vars && typeof vars === "object") {
-          for (const [k, v] of Object.entries(vars)) {
-            if (typeof v === "string") {
-              document.documentElement.style.setProperty(k.startsWith("--") ? k : `--${k}`, v);
-            }
-          }
-        }
-      }
-
-      const els = {
-        enabled: document.getElementById("enabled"),
-        mode: document.getElementById("mode"),
-        globalLimitTokens: document.getElementById("globalLimitTokens"),
-        cooldownMinutes: document.getElementById("cooldownMinutes"),
-        modelsList: document.getElementById("modelsList"),
-        dialogsList: document.getElementById("dialogsList"),
-        newModelName: document.getElementById("newModelName"),
-        newDialogId: document.getElementById("newDialogId"),
-        addModelBtn: document.getElementById("addModelBtn"),
-        addDialogBtn: document.getElementById("addDialogBtn"),
-        refreshBtn: document.getElementById("refreshBtn"),
-        status: document.getElementById("status"),
-      };
-
-      let state = {
-        settings: {
-          enabled: true,
-          mode: "auto_handoff",
-          globalLimitTokens: 200000,
-          cooldownMinutes: 10,
-          modelLimits: {},
-          conversationLimits: {},
-        },
-        detectedModels: {},
-        detectedConversations: {},
-      };
-
-      let saveTimer = null;
-
-      function setStatus(msg) {
-        els.status.textContent = msg;
-      }
-
-      function scheduleSave() {
-        setStatus("Editing...");
-        if (saveTimer) clearTimeout(saveTimer);
-        saveTimer = setTimeout(() => {
-          persist(false);
-        }, 350);
-      }
-
-      function updateOverride(mapKey, id, field, rawVal) {
-        if (!state.settings[mapKey]) state.settings[mapKey] = {};
-        const entry = state.settings[mapKey][id] || {};
-        const trimmed = String(rawVal).trim();
-        if (!trimmed) {
-          delete entry[field];
-        } else if (field === "label") {
-          entry[field] = trimmed;
-        } else {
-          const num = Number(trimmed);
-          if (Number.isFinite(num) && num > 0) entry[field] = Math.round(num);
-        }
-        if (Object.keys(entry).length === 0) {
-          delete state.settings[mapKey][id];
-        } else {
-          state.settings[mapKey][id] = entry;
-        }
-        scheduleSave();
-      }
-
-      function makeInputField(labelText, type, placeholder, value, onInput) {
-        const label = document.createElement("label");
-        const span = document.createElement("span");
-        span.textContent = labelText;
-        const input = document.createElement("input");
-        input.type = type;
-        if (type === "number") {
-          input.min = "1";
-          input.step = "10000";
-        }
-        input.placeholder = placeholder;
-        input.value = value ?? "";
-        input.addEventListener("input", () => onInput(input.value));
-        label.append(span, input);
-        return label;
-      }
-
-      function renderOverrideList({
-        container,
-        mapKey,
-        detectedMap,
-        emptyText,
-        clearLabel,
-        badgeFormatter,
-        includeLabel,
-      }) {
-        const overrides = state.settings[mapKey] || {};
-        const ids = new Set([
-          ...Object.keys(detectedMap || {}),
-          ...Object.keys(overrides),
-        ]);
-
-        container.innerHTML = "";
-        if (ids.size === 0) {
-          const empty = document.createElement("div");
-          empty.className = "sub";
-          empty.textContent = emptyText;
-          container.appendChild(empty);
-          return;
-        }
-
-        const sorted = [...ids].sort((a, b) => {
-          const seenA = detectedMap?.[a]?.lastSeen ?? 0;
-          const seenB = detectedMap?.[b]?.lastSeen ?? 0;
-          return seenB - seenA || a.localeCompare(b);
-        });
-
-        sorted.forEach((id) => {
-          const detected = detectedMap?.[id];
-          const override = overrides[id] || {};
-
-          const card = document.createElement("div");
-          card.className = "item";
-
-          const head = document.createElement("div");
-          head.className = "item-head";
-
-          const title = document.createElement("span");
-          title.className = "mono-name";
-          title.textContent = override.label ? `${override.label} (${id})` : id;
-
-          const badge = document.createElement("span");
-          badge.className = "badge";
-          badge.textContent = badgeFormatter(detected);
-
-          head.append(title, badge);
-
-          const grid = document.createElement("div");
-          grid.className = "grid";
-
-          grid.appendChild(
-            makeInputField(
-              "Token Limit (blank = inherit)",
-              "number",
-              String(state.settings.globalLimitTokens),
-              override.limitTokens ?? "",
-              (val) => updateOverride(mapKey, id, "limitTokens", val)
-            )
-          );
-
-          if (includeLabel) {
-            grid.appendChild(
-              makeInputField(
-                "Note / Label",
-                "text",
-                "e.g. Refactor sprint",
-                override.label ?? "",
-                (val) => updateOverride(mapKey, id, "label", val)
-              )
-            );
-          }
-
-          const actions = document.createElement("div");
-          actions.style.display = "flex";
-          actions.style.alignItems = "flex-end";
-          const clearBtn = document.createElement("button");
-          clearBtn.type = "button";
-          clearBtn.textContent = clearLabel;
-          clearBtn.addEventListener("click", () => {
-            delete state.settings[mapKey][id];
-            render();
-            persist(true);
-          });
-          actions.appendChild(clearBtn);
-          grid.appendChild(actions);
-
-          card.append(head, grid);
-          container.appendChild(card);
-        });
-      }
-
-      function formatTokens(n) {
-        return Number(n || 0).toLocaleString();
-      }
-
-      function render() {
-        const s = state.settings;
-        els.enabled.checked = Boolean(s.enabled);
-        els.mode.value = s.mode || "auto_handoff";
-        els.globalLimitTokens.value = s.globalLimitTokens ?? 200000;
-        els.cooldownMinutes.value = s.cooldownMinutes ?? 10;
-
-        renderOverrideList({
-          container: els.modelsList,
-          mapKey: "modelLimits",
-          detectedMap: state.detectedModels,
-          emptyText: "No models detected yet. Models appear after your next turn.",
-          clearLabel: "Use Global",
-          includeLabel: false,
-          badgeFormatter: (d) => (d ? `${formatTokens(d.lastTokens)} tokens` : "Manual"),
-        });
-
-        renderOverrideList({
-          container: els.dialogsList,
-          mapKey: "conversationLimits",
-          detectedMap: state.detectedConversations,
-          emptyText: "No dialogs detected yet.",
-          clearLabel: "Inherit Default",
-          includeLabel: true,
-          badgeFormatter: (d) =>
-            d
-              ? `${d.workspace ? d.workspace + " · " : ""}${d.lastModel || "?"} · ${formatTokens(d.lastTokens)} tokens`
-              : "Manual",
-        });
-      }
-
-      function collectGlobalInputs() {
-        state.settings.enabled = els.enabled.checked;
-        state.settings.mode = els.mode.value;
-        state.settings.globalLimitTokens = Math.max(1, Number(els.globalLimitTokens.value) || 200000);
-        state.settings.cooldownMinutes = Math.max(0, Number(els.cooldownMinutes.value) || 0);
-      }
-
-      const app = new McpAppBridge({ name: "Autocompact Settings", version: "0.1.0" });
-
-      app.ontoolresult = (result) => {
-        if (result?.structuredContent) {
-          state = result.structuredContent;
-          render();
-          setStatus("Ready");
-        }
-      };
-
-      app.onhostcontextchanged = (ctx) => applyHostTheme(ctx);
-
-      async function persist(shouldRerender) {
-        collectGlobalInputs();
-        setStatus("Saving...");
-        try {
-          const res = await app.callServerTool({
-            name: "save_autocompact_settings",
-            arguments: { settings: state.settings },
-          });
-          if (res?.structuredContent) {
-            state = res.structuredContent;
-            if (shouldRerender) render();
-          }
-          setStatus("Saved");
-        } catch (err) {
-          setStatus(`Save failed: ${err?.message || err}`);
-        }
-      }
-
-      async function refreshState() {
-        setStatus("Refreshing...");
-        try {
-          const res = await app.callServerTool({
-            name: "get_autocompact_state",
-            arguments: {},
-          });
-          if (res?.structuredContent) {
-            state = res.structuredContent;
-            render();
-          }
-          setStatus("Ready");
-        } catch (err) {
-          setStatus(`Refresh failed: ${err?.message || err}`);
-        }
-      }
-
-      function addOverrideEntry(inputEl, mapKey) {
-        const key = inputEl.value.trim();
-        if (!key) return;
-        if (!state.settings[mapKey]) state.settings[mapKey] = {};
-        if (!state.settings[mapKey][key]) {
-          state.settings[mapKey][key] = { limitTokens: state.settings.globalLimitTokens };
-        }
-        inputEl.value = "";
+  function request(method, params = {}) {
+    const id = ++requestId;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error('Antigravity did not respond.'));
+      }, 5000);
+      pending.set(id, { resolve, reject, timer });
+      window.parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*');
+    });
+  }
+  function applyHostContext(context) {
+    if (context?.theme === 'light' || context?.theme === 'dark') {
+      document.documentElement.style.colorScheme = context.theme;
+    }
+    const nextLocale = context?.locale || context?.language;
+    if (typeof nextLocale === 'string' && nextLocale.trim()) {
+      hostLocale = nextLocale;
+      applyLocale();
+      if (state) {
+        populateOptions();
         render();
-        persist(true);
       }
-
-      els.enabled.addEventListener("change", () => persist(true));
-      els.mode.addEventListener("change", () => persist(true));
-      els.globalLimitTokens.addEventListener("input", scheduleSave);
-      els.cooldownMinutes.addEventListener("input", scheduleSave);
-      els.refreshBtn.addEventListener("click", refreshState);
-      els.addModelBtn.addEventListener("click", () => addOverrideEntry(els.newModelName, "modelLimits"));
-      els.addDialogBtn.addEventListener("click", () => addOverrideEntry(els.newDialogId, "conversationLimits"));
-
-      try {
-        await app.connect();
-        applyHostTheme(app.getHostContext());
-        await refreshState();
-      } catch (err) {
-        render();
-        setStatus(`Offline preview (${err?.message || err})`);
+    }
+  }
+  window.addEventListener('message', event => {
+    if (event.source !== window.parent || event.data?.jsonrpc !== '2.0') return;
+    const message = event.data;
+    if (message.method === 'ui/notifications/host-context-changed') applyHostContext(message.params);
+    const call = pending.get(message.id);
+    if (!call) return;
+    clearTimeout(call.timer);
+    pending.delete(message.id);
+    if (message.error) call.reject(new Error(message.error.message));
+    else call.resolve(message.result);
+  });
+  async function tool(name, args) {
+    const result = await request('tools/call', { name, arguments: args });
+    if (result?.isError) throw new Error(result.content?.[0]?.text || 'The action could not be completed.');
+    return result?.structuredContent;
+  }
+  function feedback(message = '', error = false) {
+    $('feedback').textContent = message;
+    $('feedback').toggleAttribute('data-error', error);
+  }
+  function updateModelField() {
+    const key = $('modelName').value.trim();
+    $('modelLimit').value = state?.modelLimits?.[key] ?? '';
+    $('clearModel').disabled = !state?.modelLimits?.[key];
+  }
+  function updateFields() {
+    $('dialogLimit').value = state.conversation.override ?? '';
+    $('globalLimit').value = state.globalLimitTokens ?? '';
+    if (!$('modelName').value && state.conversation.model) $('modelName').value = state.conversation.model;
+    updateModelField();
+  }
+  function render() {
+    const t = dict();
+    const matchesSelection = loadedConversation === selected;
+    const c = matchesSelection ? state.conversation : { tokens: null };
+    const globalLimit = state.globalLimitTokens;
+    const used = c.tokens;
+    const limit = c.threshold;
+    const due = Boolean(limit && used !== null && used >= limit);
+    const percentage = limit && used !== null ? Math.min(100, Math.round(100 * used / limit)) : 0;
+    $('usage').textContent = used === null ? '—' : t.usageTokens(format.format(used));
+    $('threshold').textContent = limit
+      ? t.thresholdWithSource(format.format(limit), t.sources[c.source] || c.source) : t.contextUsage;
+    $('track').hidden = !limit || used === null;
+    $('track').setAttribute('aria-valuenow', String(percentage));
+    $('fill').style.width = `${percentage}%`;
+    $('meter').toggleAttribute('data-near', percentage >= 85);
+    $('distance').textContent = !selected ? (followActive
+      ? t.openBeside
+      : t.selectToView)
+      : !matchesSelection ? t.loadingUsage
+      : c.compacted ? t.compactedWaiting
+      : used === null ? t.waitingSample
+      : !limit ? t.monitorOnly
+      : due ? t.thresholdReached
+      : t.tokensRemaining(format.format(limit - used));
+    $('compactHelp').hidden = !due;
+    $('followActive').disabled = saving;
+    $('followActive').setAttribute('aria-pressed', String(followActive));
+    $('language').disabled = saving;
+    const active = state.automatic === true;
+    $('automatic').disabled = saving;
+    $('automatic').textContent = active ? t.disable : t.enable;
+    $('automatic').setAttribute('aria-pressed', String(active));
+    $('automaticStatus').textContent = active && !state.workerReady
+      ? t.automaticWaiting
+      : active ? t.automaticEnabled
+      : t.automaticIdle;
+    if (due && active && state.workerReady) {
+      if (c.automaticStatus === 'accepted' || c.automaticStatus === 'submitting') {
+        $('distance').textContent = t.nativeRequested;
+        $('compactHelp').hidden = true;
+      } else if (c.automaticStatus === 'unconfirmed') {
+        $('distance').textContent = t.nativeUnconfirmed;
+      } else if (c.automaticStatus === 'unavailable') {
+        $('distance').textContent = t.nativeUnavailable;
       }
-    </script>
-  </body>
+    }
+    $('dialogForm').querySelectorAll('input, button').forEach(element => {
+      element.disabled = !selected || !matchesSelection;
+    });
+    $('clearDialog').disabled = !c.override;
+    $('clearGlobal').disabled = !globalLimit;
+    $('globalStatus').textContent = globalLimit
+      ? t.globalInherit(format.format(globalLimit))
+      : t.globalOff;
+  }
+  function conversationLabel(info) {
+    const t = dict();
+    return `${info.project || t.noProject} · ${info.title || t.untitledConversation}`;
+  }
+  function populateOptions() {
+    const t = dict();
+    const listed = { ...conversations };
+    if (selected === loadedConversation && selected) {
+      listed[selected] = { ...listed[selected], ...state.conversation };
+    }
+    const ordered = Object.entries(listed).sort((a, b) => (b[1].updatedAt ?? 0) - (a[1].updatedAt ?? 0));
+    const models = new Set(Object.keys(state.modelLimits));
+    const options = [new Option(t.selectConversation, '')];
+    const counts = new Map();
+    const occurrences = new Map();
+    for (const [, info] of ordered) {
+      const label = conversationLabel(info);
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+    for (const [id, info] of ordered) {
+      if (info.model) models.add(info.model);
+      const label = conversationLabel(info);
+      const occurrence = (occurrences.get(label) ?? 0) + 1;
+      occurrences.set(label, occurrence);
+      options.push(new Option(counts.get(label) > 1 ? `${label} (${occurrence})` : label, id));
+    }
+    $('conversation').replaceChildren(...options);
+    $('conversation').value = selected;
+    $('modelOptions').replaceChildren(...[...models].sort().map(model => new Option(model)));
+  }
+  async function refresh(includeConversations = false, resetFields = false, background = false) {
+    if (saving || (background && refreshing)) return;
+    refreshing = true;
+    const requestRevision = ++revision;
+    try {
+      const target = followActive ? {} : { conversationId: selected };
+      const snapshot = await tool('get_autocompact_state', { ...target, includeConversations });
+      if (requestRevision !== revision) return;
+      if (!snapshot) throw new Error('No data returned.');
+      if (!snapshot.conversation || typeof snapshot.conversationId !== 'string') {
+        throw new Error('Restart Autocompact from Plugins → Autocompact → MCP, then reopen this panel.');
+      }
+      if (snapshot.conversations) conversations = snapshot.conversations;
+      const prevLang = activeLang;
+      const labelChanged = !state || conversationLabel(state.conversation) !== conversationLabel(snapshot.conversation);
+      state = snapshot;
+      $('language').value = snapshot.language || 'auto';
+      applyLocale();
+      selected = snapshot.conversationId;
+      const changedConversation = loadedConversation !== selected;
+      loadedConversation = selected;
+      if (includeConversations || changedConversation || labelChanged || prevLang !== activeLang) populateOptions();
+      if (resetFields) updateFields();
+      else if (changedConversation) $('dialogLimit').value = state.conversation.override ?? '';
+      if (!background && $('feedback').hasAttribute('data-error')) feedback();
+      render();
+    } catch (error) {
+      if (requestRevision === revision) feedback(dict().tryRefresh(translateError(error.message)), true);
+    } finally {
+      if (requestRevision === revision) refreshing = false;
+    }
+  }
+  async function writeLimit(scope, key, tokens) {
+    if (saving || (scope === 'conversation' && loadedConversation !== selected)) return;
+    saving = true;
+    revision++;
+    $('conversation').disabled = true;
+    $('followActive').disabled = true;
+    $('language').disabled = true;
+    feedback(dict().savingThreshold);
+    try {
+      state = await tool('set_autocompact_limit', {
+        scope, key, tokens, followActive, conversationId: selected, includeConversations: false,
+      });
+      populateOptions();
+      if (scope === 'conversation') $('dialogLimit').value = state.conversation.override ?? '';
+      if (scope === 'global') $('globalLimit').value = state.globalLimitTokens ?? '';
+      if (scope === 'model') updateModelField();
+      feedback(tokens === null ? dict().thresholdCleared : dict().thresholdSaved);
+    } catch (error) {
+      feedback(translateError(error.message), true);
+    } finally {
+      saving = false;
+      refreshing = false;
+      $('conversation').disabled = false;
+      render();
+      if (followActive) refresh(false, false, true);
+    }
+  }
+  $('dialogForm').addEventListener('submit', event => {
+    event.preventDefault();
+    writeLimit('conversation', selected, $('dialogLimit').valueAsNumber);
+  });
+  $('globalForm').addEventListener('submit', event => {
+    event.preventDefault();
+    writeLimit('global', '', $('globalLimit').valueAsNumber);
+  });
+  $('modelForm').addEventListener('submit', event => {
+    event.preventDefault();
+    writeLimit('model', $('modelName').value.trim(), $('modelLimit').valueAsNumber);
+  });
+  $('clearDialog').addEventListener('click', () => writeLimit('conversation', selected, null));
+  $('clearGlobal').addEventListener('click', () => writeLimit('global', '', null));
+  $('clearModel').addEventListener('click', () => writeLimit('model', $('modelName').value.trim(), null));
+  $('language').addEventListener('change', async () => {
+    const language = $('language').value;
+    localLanguage = language;
+    if (!state) {
+      applyLocale();
+      return;
+    }
+    if (saving) {
+      $('language').value = state.language || 'auto';
+      return;
+    }
+    saving = true;
+    revision++;
+    $('language').disabled = true;
+    $('automatic').disabled = true;
+    $('conversation').disabled = true;
+    $('followActive').disabled = true;
+    try {
+      state = await tool('set_autocompact_language', {
+        language, conversationId: selected, includeConversations: false,
+      });
+      if (loadedConversation !== selected) $('dialogLimit').value = state.conversation.override ?? '';
+      loadedConversation = selected;
+      $('language').value = state.language || 'auto';
+      applyLocale();
+      populateOptions();
+      feedback(dict().languageUpdated);
+    } catch (error) {
+      $('language').value = state.language || 'auto';
+      applyLocale();
+      feedback(translateError(error.message), true);
+    } finally {
+      saving = false;
+      refreshing = false;
+      $('conversation').disabled = false;
+      render();
+      if (followActive) refresh(false, false, true);
+    }
+  });
+  $('automatic').addEventListener('click', async () => {
+    if (saving || !state) return;
+    saving = true;
+    revision++;
+    $('automatic').disabled = true;
+    $('conversation').disabled = true;
+    $('followActive').disabled = true;
+    $('language').disabled = true;
+    const enabled = !state.automatic;
+    try {
+      state = await tool('set_autocompact_automatic', {
+        enabled, conversationId: selected, includeConversations: false,
+      });
+      if (loadedConversation !== selected) $('dialogLimit').value = state.conversation.override ?? '';
+      loadedConversation = selected;
+      feedback(enabled ? dict().automaticTurnedOn : dict().automaticTurnedOff);
+    } catch (error) {
+      feedback(translateError(error.message), true);
+    } finally {
+      saving = false;
+      refreshing = false;
+      $('conversation').disabled = false;
+      render();
+      if (followActive) refresh(false, false, true);
+    }
+  });
+  $('modelName').addEventListener('input', updateModelField);
+  $('conversation').addEventListener('change', () => {
+    followActive = false;
+    selected = $('conversation').value;
+    loadedConversation = null;
+    $('dialogLimit').value = '';
+    if ($('feedback').hasAttribute('data-error')) feedback();
+    if (state) render();
+    refresh(false);
+  });
+  $('followActive').addEventListener('click', () => {
+    followActive = !followActive;
+    if (followActive) {
+      loadedConversation = null;
+      $('dialogLimit').value = '';
+    }
+    if ($('feedback').hasAttribute('data-error')) feedback();
+    render();
+    refresh(false);
+  });
+  $('refresh').addEventListener('click', () => refresh(true, true));
+  $('copy').addEventListener('click', async () => {
+    try {
+      await tool('copy_compact_command', {});
+      feedback(dict().copiedCompact);
+    } catch (error) {
+      feedback(translateError(error.message), true);
+    }
+  });
+  applyLocale();
+  $('dialogForm').querySelectorAll('input, button').forEach(element => { element.disabled = true; });
+  $('clearGlobal').disabled = $('clearModel').disabled = true;
+  try {
+    const initialized = await request('ui/initialize', {
+      protocolVersion: '2026-01-26', appInfo: { name: 'Autocompact', version: '0.2.0' }, appCapabilities: {},
+    });
+    applyHostContext(initialized?.hostContext);
+    window.parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} }, '*');
+    await refresh(true, true);
+    let ticks = 0;
+    setInterval(() => { if (!document.hidden) refresh(++ticks % 5 === 0, false, true); }, 3000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refresh(true, false, true);
+    });
+  } catch (error) {
+    feedback(dict().reopenReconnect(translateError(error.message)), true);
+  }
+</script>
+</body>
 </html>

@@ -1,4 +1,4 @@
 {
   "name": "autocompact",
-  "description": "Claude Code-style automatic context compaction via transcript threshold hooks, structured handoff, and a Settings panel with per-model limits."
+  "description": "A local context meter and configurable thresholds for native Antigravity compaction."
 }

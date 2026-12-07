@@ -1,11 +1,7 @@
 {
   "autocompact-monitor": {
-    "PreInvocation": [
-      {
-        "type": "command",
-        "command": "python3 ./scripts/check_context.py",
-        "timeout": 10
-      }
-    ]
+    "SessionStart": [{"type": "command", "command": "python3 ./scripts/check_context.py", "timeout": 10}],
+    "PreInvocation": [{"type": "command", "command": "python3 ./scripts/check_context.py", "timeout": 10}],
+    "Stop": [{"type": "command", "command": "python3 ./scripts/check_context.py", "timeout": 10}]
   }
 }

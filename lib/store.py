@@ -1,263 +1,221 @@
-"""Shared settings, detected-model/dialog registries, and per-conversation state."""
+"""Local settings and per-conversation telemetry shared by hooks and the panel."""
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
+import re
 import tempfile
 import time
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
-DEFAULT_SETTINGS: dict[str, Any] = {
-    "enabled": True,
-    "mode": "auto_handoff",
-    "globalLimitTokens": 200000,
-    "cooldownMinutes": 10,
-    "modelLimits": {},
-    "conversationLimits": {},
-}
+_ID = re.compile(r"[a-zA-Z0-9_-]{1,128}\Z")
+VALID_LANGUAGES = frozenset({"auto", "en", "zh", "es"})
 
 
 def get_data_dir() -> Path:
-    """Return the persistent plugin data directory."""
-    raw = os.environ.get("PLUGIN_DATA") or os.path.expanduser(
-        "~/.gemini/config/plugin-data/autocompact"
-    )
-    path = Path(raw)
+    plugin_data = os.environ.get("PLUGIN_DATA")
+    app_data = os.environ.get("ANTIGRAVITY_APP_DATA_DIR")
+    if plugin_data:
+        path = Path(plugin_data).expanduser()
+    elif app_data and Path(app_data).is_absolute():
+        profile_data = Path(app_data)
+        path = profile_data / "plugin_data" / "autocompact"
+        legacy = profile_data.parent / "config" / "plugin-data" / "autocompact"
+        if not path.exists() and legacy.is_dir():
+            path = legacy
+    else:
+        path = Path("~/.gemini/config/plugin-data/autocompact").expanduser()
     path.mkdir(parents=True, exist_ok=True)
     return path
 
 
-def _read_json(path: Path, default: Any) -> Any:
-    if not path.exists():
-        return default
+def read_json(path: Path) -> dict[str, Any]:
     try:
-        with path.open("r", encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, json.JSONDecodeError):
-        return default
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return value if isinstance(value, dict) else {}
 
 
-def _write_json_atomic(path: Path, payload: Any) -> None:
+def write_json(path: Path, value: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(dir=str(path.parent), prefix=".tmp_", suffix=".json")
+    fd, filename = tempfile.mkstemp(dir=path.parent, prefix=".tmp_")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump(payload, fh, indent=2, sort_keys=True)
-            fh.write("\n")
-        os.replace(tmp_name, path)
-    except OSError:
-        if os.path.exists(tmp_name):
-            os.unlink(tmp_name)
-        raise
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            json.dump(value, out, ensure_ascii=False)
+        os.replace(filename, path)
+    finally:
+        Path(filename).unlink(missing_ok=True)
 
 
-def _positive_int(value: Any, fallback: int) -> int:
-    try:
-        parsed = int(value)
-        return parsed if parsed > 0 else fallback
-    except (TypeError, ValueError):
-        return fallback
+def token_count(value: object) -> int | None:
+    if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+        return value
+    if isinstance(value, str) and value.isascii() and value.isdecimal() and len(value) <= 16:
+        return int(value)
+    return None
 
 
-def _non_negative_int(value: Any, fallback: int) -> int:
-    try:
-        parsed = int(value)
-        return parsed if parsed >= 0 else fallback
-    except (TypeError, ValueError):
-        return fallback
+def _limit_map(value: object) -> dict[str, int]:
+    if not isinstance(value, dict):
+        return {}
+    limits = {}
+    for key, entry in value.items():
+        limit = token_count(entry.get("limitTokens") if isinstance(entry, dict) else entry)
+        if isinstance(key, str) and key and limit:
+            limits[key] = limit
+    return limits
 
 
-def _sanitize_limit_map(raw_map: Any, allow_label: bool = False) -> dict[str, dict[str, Any]]:
-    clean: dict[str, dict[str, Any]] = {}
-    if not isinstance(raw_map, dict):
-        return clean
-    for key, limits in raw_map.items():
-        name = str(key).strip()
-        if not name or not isinstance(limits, dict):
-            continue
-        entry: dict[str, Any] = {}
-        if limits.get("limitTokens") not in (None, ""):
-            entry["limitTokens"] = _positive_int(
-                limits["limitTokens"], int(DEFAULT_SETTINGS["globalLimitTokens"])
-            )
-        if allow_label and limits.get("label"):
-            entry["label"] = str(limits["label"]).strip()[:80]
-        if entry:
-            clean[name] = entry
-    return clean
-
-
-def sanitize_settings(raw: Any) -> dict[str, Any]:
-    """Validate and normalize settings against defaults."""
-    data = raw if isinstance(raw, dict) else {}
-    raw_mode = data.get("mode")
-    mode = raw_mode if raw_mode in ("auto_handoff", "notify_only") else "auto_handoff"
-
+def load_settings(root: Path) -> dict[str, Any]:
+    raw = read_json(root / "settings.json")
+    limit = token_count(raw.get("globalLimitTokens")) or None
+    enrollment = raw.get("globalEnrollment")
+    if "globalEnrollment" not in raw and limit != 200_000 and raw.get("enabled", True):
+        enrollment = "legacy" if limit else None
+    if not isinstance(enrollment, str) or not enrollment:
+        limit = enrollment = None
+    labels = raw.get("conversationLabels", {})
+    labels = labels if isinstance(labels, dict) else {}
+    legacy = raw.get("conversationLimits")
+    if isinstance(legacy, dict):
+        for cid, entry in legacy.items():
+            if isinstance(entry, dict) and isinstance(entry.get("label"), str):
+                labels.setdefault(cid, entry["label"])
+    raw_lang = raw.get("language")
+    language = raw_lang if isinstance(raw_lang, str) and raw_lang in VALID_LANGUAGES else "auto"
     return {
-        "enabled": bool(data.get("enabled", DEFAULT_SETTINGS["enabled"])),
-        "mode": mode,
-        "globalLimitTokens": _positive_int(
-            data.get("globalLimitTokens"), int(DEFAULT_SETTINGS["globalLimitTokens"])
-        ),
-        "cooldownMinutes": _non_negative_int(
-            data.get("cooldownMinutes"), int(DEFAULT_SETTINGS["cooldownMinutes"])
-        ),
-        "modelLimits": _sanitize_limit_map(data.get("modelLimits"), allow_label=False),
-        "conversationLimits": _sanitize_limit_map(
-            data.get("conversationLimits"), allow_label=True
-        ),
+        "automatic": raw.get("automatic") is True,
+        "language": language,
+        "globalLimitTokens": limit,
+        "globalEnrollment": enrollment,
+        "modelLimits": _limit_map(raw.get("modelLimits")),
+        "conversationLimits": _limit_map(raw.get("conversationLimits")),
+        "conversationLabels": labels,
     }
 
 
-def load_settings(data_dir: Path | None = None) -> dict[str, Any]:
-    """Load settings from disk, creating defaults on first run."""
-    root = data_dir or get_data_dir()
-    path = root / "settings.json"
-    if not path.exists():
-        settings = sanitize_settings(DEFAULT_SETTINGS)
-        _write_json_atomic(path, settings)
-        return settings
-    return sanitize_settings(_read_json(path, DEFAULT_SETTINGS))
+def set_language(root: Path, language: str) -> None:
+    """Persist the panel display language preference."""
+    if language not in VALID_LANGUAGES:
+        raise ValueError("Choose auto, en, zh, or es.")
+    with (root / "settings.lock").open("a", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        settings = load_settings(root)
+        settings["language"] = language
+        write_json(root / "settings.json", settings)
 
 
-def save_settings(raw_settings: dict[str, Any], data_dir: Path | None = None) -> dict[str, Any]:
-    """Sanitize and persist settings to disk."""
-    root = data_dir or get_data_dir()
-    settings = sanitize_settings(raw_settings)
-    _write_json_atomic(root / "settings.json", settings)
-    return settings
+def set_automatic(root: Path, enabled: bool) -> None:
+    with (root / "settings.lock").open("a", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        settings = load_settings(root)
+        settings["automatic"] = enabled
+        write_json(root / "settings.json", settings)
 
 
-def set_conversation_limit(
-    conv_id: str,
-    limit_tokens: int | None = None,
-    label: str | None = None,
-    clear: bool = False,
-    data_dir: Path | None = None,
-) -> dict[str, Any]:
-    """Set or clear a per-dialog token limit and return updated settings."""
-    root = data_dir or get_data_dir()
-    settings = load_settings(root)
-    cid = (conv_id or "").strip()
-    if not cid:
-        raise ValueError("conversationId is required")
-
-    conv_limits = dict(settings.get("conversationLimits") or {})
-    if clear:
-        conv_limits.pop(cid, None)
-    else:
-        entry = dict(conv_limits.get(cid) or {})
-        if limit_tokens is not None:
-            entry["limitTokens"] = limit_tokens
-        if label is not None and label.strip():
-            entry["label"] = label.strip()
-        if "limitTokens" not in entry:
-            raise ValueError("Provide limitTokens or clear=true")
-        conv_limits[cid] = entry
-
-    settings["conversationLimits"] = conv_limits
-    return save_settings(settings, root)
-
-
-def load_detected_models(data_dir: Path | None = None) -> dict[str, Any]:
-    """Return map of model names detected from Antigravity hook payloads."""
-    root = data_dir or get_data_dir()
-    raw = _read_json(root / "detected_models.json", {})
-    return raw if isinstance(raw, dict) else {}
-
-
-def record_detected_model(
-    model_name: str,
-    last_tokens: int = 0,
-    data_dir: Path | None = None,
-) -> None:
-    """Record or update metadata for a model seen in a hook payload."""
-    name = (model_name or "").strip()
-    if not name:
-        return
-    root = data_dir or get_data_dir()
-    path = root / "detected_models.json"
-    models = load_detected_models(root)
-    now = int(time.time())
-    raw_existing = models.get(name)
-    existing: dict[str, Any] = raw_existing if isinstance(raw_existing, dict) else {}
-    models[name] = {
-        "firstSeen": existing.get("firstSeen", now),
-        "lastSeen": now,
-        "lastTokens": last_tokens,
-    }
-    _write_json_atomic(path, models)
-
-
-def load_detected_conversations(data_dir: Path | None = None) -> dict[str, Any]:
-    """Return map of conversations detected from Antigravity hook payloads."""
-    root = data_dir or get_data_dir()
-    raw = _read_json(root / "detected_conversations.json", {})
-    return raw if isinstance(raw, dict) else {}
-
-
-def record_detected_conversation(
-    conv_id: str,
-    model_name: str = "",
-    last_tokens: int = 0,
-    cwd: str = "",
-    data_dir: Path | None = None,
-) -> None:
-    """Record or update metadata for a conversation seen in a hook payload."""
-    cid = (conv_id or "").strip()
-    if not cid:
-        return
-    root = data_dir or get_data_dir()
-    path = root / "detected_conversations.json"
-    convs = load_detected_conversations(root)
-    now = int(time.time())
-    raw_existing = convs.get(cid)
-    existing: dict[str, Any] = raw_existing if isinstance(raw_existing, dict) else {}
-    convs[cid] = {
-        "firstSeen": existing.get("firstSeen", now),
-        "lastSeen": now,
-        "lastModel": model_name or existing.get("lastModel", ""),
-        "lastTokens": last_tokens,
-        "workspace": Path(cwd).name if cwd else existing.get("workspace", ""),
-    }
-    _write_json_atomic(path, convs)
+def set_limit(root: Path, scope: str, key: str, value: int | None) -> None:
+    if scope not in {"global", "model", "conversation"}:
+        raise ValueError("Unknown threshold scope.")
+    if scope == "conversation" and not valid_conversation_id(key):
+        raise ValueError("Select a conversation first.")
+    if scope == "model" and (not key.strip() or len(key) > 160):
+        raise ValueError("Enter a model ID of up to 160 characters.")
+    if value is not None and (token_count(value) != value or not 0 < value <= 100_000_000):
+        raise ValueError("Enter a whole number from 1 to 100,000,000 tokens.")
+    with (root / "settings.lock").open("a", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        settings = load_settings(root)
+        if scope == "global":
+            previous = settings["globalEnrollment"]
+            settings["globalLimitTokens"] = value
+            settings["globalEnrollment"] = (previous or uuid4().hex) if value else None
+        else:
+            limits = settings["modelLimits" if scope == "model" else "conversationLimits"]
+            if value is None:
+                limits.pop(key, None)
+            else:
+                limits[key] = value
+        write_json(root / "settings.json", settings)
 
 
 def resolve_limit(
-    settings: dict[str, Any], model_name: str, conv_id: str = ""
-) -> tuple[int, str]:
-    """Resolve (limit_tokens, source) with dialog > model > global precedence."""
-    global_tokens = int(settings.get("globalLimitTokens", DEFAULT_SETTINGS["globalLimitTokens"]))
-
-    conv_limits = settings.get("conversationLimits", {})
-    conv_override = conv_limits.get(conv_id) if isinstance(conv_limits, dict) and conv_id else None
-    if isinstance(conv_override, dict) and "limitTokens" in conv_override:
-        return int(conv_override["limitTokens"]), f"dialog:{conv_id}"
-
-    model_limits = settings.get("modelLimits", {})
-    model_override = model_limits.get(model_name) if isinstance(model_limits, dict) else None
-    if isinstance(model_override, dict) and "limitTokens" in model_override:
-        return int(model_override["limitTokens"]), f"model:{model_name}"
-
-    return global_tokens, "global"
+    settings: dict[str, Any], conversation_id: str, model: str, enrollment: object
+) -> tuple[int | None, str | None]:
+    override = settings["conversationLimits"].get(conversation_id)
+    if override:
+        return int(override), "conversation"
+    if not enrollment or enrollment != settings["globalEnrollment"]:
+        return None, None
+    override = settings["modelLimits"].get(model)
+    if override:
+        return int(override), "model"
+    return settings["globalLimitTokens"], "global"
 
 
-def _safe_conv_id(conv_id: str) -> str:
-    return "".join(ch if ch.isalnum() or ch in ("-", "_") else "_" for ch in (conv_id or "default"))
+def valid_conversation_id(value: str) -> bool:
+    return bool(_ID.fullmatch(value))
 
 
-def load_conv_state(conv_id: str, data_dir: Path | None = None) -> dict[str, Any]:
-    """Load per-conversation trigger state."""
-    root = data_dir or get_data_dir()
-    path = root / "state" / f"{_safe_conv_id(conv_id)}.json"
-    raw = _read_json(path, {})
-    return raw if isinstance(raw, dict) else {}
+def conversation_record(root: Path, conversation_id: str) -> dict[str, Any]:
+    if not valid_conversation_id(conversation_id):
+        return {}
+    return read_json(root / "telemetry" / f"{conversation_id}.json")
 
 
-def save_conv_state(conv_id: str, state: dict[str, Any], data_dir: Path | None = None) -> None:
-    """Persist per-conversation trigger state."""
-    root = data_dir or get_data_dir()
-    path = root / "state" / f"{_safe_conv_id(conv_id)}.json"
-    _write_json_atomic(path, state)
+def record_conversation(
+    root: Path,
+    conversation_id: str,
+    event: str,
+    model: str,
+    transcript: str,
+    cwd: str,
+    has_history: bool,
+) -> None:
+    if not valid_conversation_id(conversation_id):
+        return
+    path = root / "telemetry" / f"{conversation_id}.json"
+    previous = read_json(path)
+    enrollment = previous.get("enrollment")
+    if event == "SessionStart" and not previous and not has_history:
+        if conversation_id not in read_json(root / "detected_conversations.json"):
+            enrollment = load_settings(root)["globalEnrollment"]
+    write_json(
+        path,
+        {
+            "model": model or previous.get("model", ""),
+            "workspace": Path(cwd).name if cwd else previous.get("workspace", ""),
+            "transcript": transcript or previous.get("transcript", ""),
+            "enrollment": enrollment,
+            "updatedAt": int(time.time()),
+        },
+    )
+
+
+def known_conversations(root: Path) -> dict[str, dict[str, Any]]:
+    legacy = read_json(root / "detected_conversations.json")
+    conversations = {
+        cid: {
+            "model": row.get("lastModel", ""),
+            "workspace": row.get("workspace", ""),
+            "updatedAt": row.get("lastSeen", 0),
+        }
+        for cid, row in legacy.items()
+        if valid_conversation_id(cid) and isinstance(row, dict)
+    }
+    for item in (root / "telemetry").glob("*.json"):
+        if not valid_conversation_id(item.stem):
+            continue
+        row = read_json(item)
+        if not row:
+            continue
+        conversations[item.stem] = {
+            "model": row.get("model", ""),
+            "workspace": row.get("workspace", ""),
+            "updatedAt": row.get("updatedAt", 0),
+        }
+    return conversations
