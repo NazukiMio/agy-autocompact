@@ -19,29 +19,77 @@
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body { margin: 0; background: var(--surface); color: var(--text); }
-    main { max-width: 39rem; margin: auto; padding: 18px clamp(12px, 4vw, 23px) 25px; }
-    h1 { font-size: 19px; line-height: 1.15; font-weight: 640; letter-spacing: -.025em; margin: 0; }
+    main { max-width: 39rem; margin: auto; padding: 14px clamp(10px, 4vw, 23px) 25px; }
+    h1 { font-size: 17px; line-height: 1.2; font-weight: 650; letter-spacing: -.025em; margin: 0; }
     .toolbar, .line, .controls, .toolbar-actions { display: flex; align-items: center; gap: 8px; }
     .toolbar, .line { justify-content: space-between; }
-    .toolbar { margin-bottom: 13px; flex-wrap: wrap; }
+    .toolbar { margin-bottom: 12px; flex-wrap: wrap; }
     .toolbar-actions { gap: 6px; min-width: 0; }
-    .meter { padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+    .meter { padding: 14px; border-radius: 12px; background: var(--panel); }
+    .context-heading { margin-top: 15px; color: var(--muted); font-weight: 550; }
+    .context-reading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; }
+    .context-budget { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .context-bar {
+      display: flex;
+      height: 6px;
+      margin-top: 8px;
+      background: var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .context-segment { flex: 0 0 auto; display: block; min-width: 0; background: var(--group-color, var(--accent)); }
+    .context-segment + .context-segment { border-inline-start: 1px solid var(--panel); }
+    [data-category="system"] { --group-color: light-dark(#7657c0, #b5a0f4); }
+    [data-category="messages"] { --group-color: light-dark(#396fbd, #7aaff7); }
+    [data-category="tools"] { --group-color: light-dark(#267c71, #59bea9); }
+    [data-category="mcpTools"] { --group-color: light-dark(#48758c, #88b8cf); }
+    [data-category="skills"] { --group-color: light-dark(#a06931, #dfaa72); }
+    [data-category="plugins"] { --group-color: light-dark(#8a6293, #ca9acf); }
+    [data-category="subagents"] { --group-color: light-dark(#5f793c, #a5be79); }
+    [data-category="other"] { --group-color: light-dark(#737b8b, #9da6b6); }
+    .context-meta { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+    .composition { margin-top: 10px; }
+    .composition:has(#breakdown[open]) #topGroups { display: none; }
+    .category-list { list-style: none; margin: 0; padding: 0; }
+    .category-list + details { margin-top: 5px; }
+    .category-list li + li { margin-top: 3px; }
+    .category-row { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+    .category-label { min-width: 0; overflow-wrap: anywhere; }
+    .category-label::before {
+      content: '';
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-inline-end: 6px;
+      border-radius: 50%;
+      background: var(--group-color);
+    }
+    .category-value { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .category-details > summary { font-weight: 500; }
+    .category-details > summary .category-row { display: inline-flex; width: calc(100% - 1.2em); vertical-align: baseline; }
+    .category-details[open] > summary { margin-bottom: 3px; }
+    .category-items { margin: 0 0 5px; padding-inline-start: 26px; }
+    .category-items .category-label::before { content: none; }
+    .threshold-section { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+    .threshold-input { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
     .meter label { font-size: 12px; color: var(--muted); }
     .conversation-header { margin-bottom: 5px; }
     #followActive, #language { min-height: 27px; padding: 2px 7px; font-size: 12px; }
     #language { width: auto; min-width: 0; }
     #followActive[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
     #conversation { width: 100%; }
-    .amount { display: block; margin-top: 12px; font-size: 25px; font-weight: 620; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-    .threshold { margin-bottom: 8px; }
+    .amount { font-size: 29px; line-height: 1.17; font-weight: 650; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+    .threshold { margin-bottom: 6px; font-size: 12px; font-weight: 610; }
     .muted, small { color: var(--muted); }
-    .track { height: 5px; background: var(--border); border-radius: 8px; overflow: hidden; }
+    small { font-size: 11px; }
+    .track { height: 4px; background: var(--border); border-radius: 6px; overflow: hidden; }
     .fill { height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width 180ms ease; }
     .meter[data-near] .fill { background: var(--warning); }
     .meter[data-near] .distance { color: var(--warning); }
     .distance { margin: 7px 0 0; color: var(--muted); }
-    #compactHelp { margin-top: 10px; }
-    #compactHelp p { margin: 0 0 6px; }
+    .threshold-section[data-measured] .distance { color: var(--text); font-weight: 550; }
+    .meter[data-near] .threshold-section[data-measured] .distance { color: var(--warning); }
+    #compactHelp { margin: 10px 0 0; }
     section.settings { margin-top: 15px; }
     .field { border-top: 1px solid var(--border); padding: 11px 0; }
     .field label, summary { font-weight: 610; }
@@ -50,6 +98,7 @@
     input, select, button { font: inherit; color: inherit; }
     input, select, button { min-height: 31px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); }
     input, select { padding: 5px 8px; }
+    input::placeholder { opacity: 1; color: var(--muted); }
     input { min-width: 0; flex: 1 1 8rem; }
     button { padding: 4px 9px; cursor: pointer; white-space: nowrap; }
     button:hover { border-color: var(--accent); }
@@ -60,8 +109,11 @@
     details[open] summary { margin-bottom: 7px; }
     .model { margin: 7px 0; }
     #modelName { width: 100%; margin-bottom: 7px; }
+    details:not([open]) > #modelNote { display: none; }
     #feedback { min-height: 1.4em; margin: 6px 0 0; color: var(--muted); }
-    #feedback[data-error] { color: var(--warning); }
+    #feedback[data-error], .inline-feedback[data-error] { color: var(--warning); }
+    .inline-feedback { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+    .inline-feedback:empty { display: none; }
     @media (max-width: 330px) { .controls { flex-wrap: wrap; } }
     @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
   </style>
@@ -86,15 +138,29 @@
       <button id="followActive" type="button" aria-pressed="true" disabled>Follow active</button>
     </div>
     <select id="conversation"><option value="">Select a conversation</option></select>
-    <strong class="amount" id="usage">—</strong>
-    <div class="threshold muted" id="threshold">Context usage</div>
-    <div class="track" id="track" role="progressbar" aria-label="Usage towards plugin threshold" hidden>
-      <div class="fill" id="fill"></div>
+    <div id="usageLabel" class="context-heading">Context window</div>
+    <div class="context-reading">
+      <strong class="amount" id="usage">—</strong>
+      <span class="context-budget" id="budget" hidden></span>
     </div>
-    <p class="distance" id="distance">Waiting for conversation data.</p>
-    <div id="compactHelp" hidden>
-      <p id="compactHelpText">Choose <strong>Compact</strong> in the composer’s slash menu, then submit.</p>
-      <button id="copy" class="primary" type="button">Copy /compact</button>
+    <div id="contextBar" class="context-bar" role="progressbar" aria-label="Context window usage" hidden></div>
+    <p id="contextAvailable" class="context-meta" hidden></p>
+    <div class="composition" id="composition" hidden>
+      <p class="context-meta" id="breakdownNote" hidden></p>
+      <ul class="category-list" id="topGroups"></ul>
+      <details id="breakdown" hidden>
+        <summary id="breakdownLabel">Usage breakdown</summary>
+        <ul class="category-list" id="allGroups"></ul>
+      </details>
+    </div>
+    <div class="threshold-section" id="thresholdSection">
+      <div class="threshold muted" id="threshold" hidden></div>
+      <div class="track" id="track" role="progressbar" aria-label="Usage towards plugin threshold" hidden>
+        <div class="fill" id="fill"></div>
+      </div>
+      <p id="thresholdInput" class="threshold-input" hidden></p>
+      <p class="distance" id="distance">Waiting for conversation data.</p>
+      <p id="compactHelp" hidden>To compact now, choose <strong>Compact</strong> in the composer’s slash menu, then submit.</p>
     </div>
   </section>
   <section class="settings" id="settingsSection" aria-label="Threshold settings">
@@ -112,6 +178,7 @@
         <button id="saveDialog" class="primary">Save</button>
         <button id="clearDialog" type="button">Reset</button>
       </div>
+      <p class="inline-feedback" id="dialogFeedback" role="status" aria-live="polite"></p>
     </form>
     <form class="field" id="globalForm">
       <label id="globalLabel" for="globalLimit">Default for new conversations</label>
@@ -152,17 +219,29 @@
       conversationLabel: 'Conversation',
       followActive: 'Follow active',
       selectConversation: 'Select a conversation',
-      contextUsage: 'Context usage',
+      contextUsage: 'Context window',
+      latestInput: 'Latest model input',
+      contextBarAria: 'Context window usage',
+      budgetTokens: budget => `/ ${budget} tokens`,
+      freeTokens: (free, percent) => `${free} tokens free · ${percent}`,
+      breakdownLabel: 'Usage breakdown',
+      breakdownWaiting: 'Token categories are not available for this sample.',
+      previousBreakdown: tokens => `Last breakdown · ${tokens} tokens`,
+      triggerInput: tokens => `Latest input toward threshold · ${tokens} tokens`,
+      categories: {
+        system: 'System prompt', messages: 'Chat messages', tools: 'Tools',
+        mcpTools: 'MCP tools', skills: 'Skills', plugins: 'Plugins', subagents: 'Subagents',
+        other: 'Other / unclassified',
+      },
       trackAria: 'Usage towards plugin threshold',
       waitingData: 'Waiting for conversation data.',
-      compactHelpPrefix: 'Choose ',
+      compactHelpPrefix: 'To compact now, choose ',
       compactHelpSuffix: ' in the composer’s slash menu, then submit.',
-      copyCompact: 'Copy /compact',
       settingsAria: 'Threshold settings',
       automaticLabel: 'Automatic native compaction',
       enable: 'Enable',
       disable: 'Disable',
-      automaticIdle: 'Compacts enrolled conversations after an idle turn.',
+      automaticIdle: 'Enable to compact enrolled conversations when idle.',
       automaticWaiting: 'Waiting for Antigravity to start the native worker.',
       automaticEnabled: 'Enabled for enrolled conversations after an idle turn.',
       dialogLabel: 'This conversation',
@@ -204,7 +283,6 @@
       automaticTurnedOn: 'Automatic compaction enabled.',
       automaticTurnedOff: 'Automatic compaction disabled.',
       languageUpdated: 'Language updated.',
-      copiedCompact: 'Copied. Paste into the composer, select Compact, then submit.',
       errors: {
         'Antigravity did not respond.': 'Antigravity did not respond.',
         'The action could not be completed.': 'The action could not be completed.',
@@ -224,17 +302,29 @@
       conversationLabel: '对话',
       followActive: '跟随当前',
       selectConversation: '选择一个对话',
-      contextUsage: '上下文用量',
+      contextUsage: '上下文窗口',
+      latestInput: '最近一次模型输入',
+      contextBarAria: '上下文窗口用量',
+      budgetTokens: budget => `/ ${budget} tokens`,
+      freeTokens: (free, percent) => `剩余 ${free} tokens · ${percent}`,
+      breakdownLabel: '用量明细',
+      breakdownWaiting: '这次采样暂无 token 分类明细。',
+      previousBreakdown: tokens => `上次分类快照 · ${tokens} tokens`,
+      triggerInput: tokens => `阈值按最近模型输入计 · ${tokens} tokens`,
+      categories: {
+        system: '系统提示', messages: '聊天消息', tools: '工具',
+        mcpTools: 'MCP 工具', skills: '技能', plugins: '插件', subagents: '子代理',
+        other: '其他／未分类',
+      },
       trackAria: '插件阈值使用进度',
       waitingData: '等待对话数据。',
-      compactHelpPrefix: '在输入框的斜杠菜单中选择 ',
+      compactHelpPrefix: '如果想立即压缩，可在输入框的斜杠菜单中选择 ',
       compactHelpSuffix: '，然后发送。',
-      copyCompact: '复制 /compact',
       settingsAria: '阈值设置',
       automaticLabel: '自动原生压缩',
       enable: '开启',
       disable: '关闭',
-      automaticIdle: '在已启用对话的轮次空闲后自动执行原生压缩。',
+      automaticIdle: '开启后，已配置阈值的对话会在轮次空闲时自动压缩。',
       automaticWaiting: '等待 Antigravity 启动原生后台组件。',
       automaticEnabled: '已开启：达阈值的对话在轮次空闲后自动压缩。',
       dialogLabel: '当前对话',
@@ -276,7 +366,6 @@
       automaticTurnedOn: '已开启自动压缩。',
       automaticTurnedOff: '已关闭自动压缩。',
       languageUpdated: '界面语言已更新。',
-      copiedCompact: '已复制。请粘贴到输入框，选择 Compact 后发送。',
       errors: {
         'Antigravity did not respond.': 'Antigravity 未响应。',
         'The action could not be completed.': '操作未能完成。',
@@ -288,8 +377,6 @@
         'Antigravity configuration is not a JSON object.': 'Antigravity 配置文件格式无效。',
         'Antigravity Sidecar configuration is invalid.': 'Antigravity 后台组件配置无效。',
         'Autocompact Sidecar configuration is invalid.': 'Autocompact 后台组件配置无效。',
-        'Clipboard unavailable. Type /compact in the Antigravity composer.':
-          '剪贴板不可用，请在输入框中直接输入 /compact。',
         'Choose whether to enable automatic compaction.': '请选择是否开启自动压缩。',
         'Provide a threshold or clear it.': '请输入阈值或将其清除。',
         'The active conversation changed. Reloading its threshold.':
@@ -314,17 +401,29 @@
       conversationLabel: 'Conversación',
       followActive: 'Seguir activa',
       selectConversation: 'Selecciona una conversación',
-      contextUsage: 'Uso de contexto',
+      contextUsage: 'Ventana de contexto',
+      latestInput: 'Última entrada del modelo',
+      contextBarAria: 'Uso de la ventana de contexto',
+      budgetTokens: budget => `/ ${budget} tokens`,
+      freeTokens: (free, percent) => `${free} tokens libres · ${percent}`,
+      breakdownLabel: 'Desglose de uso',
+      breakdownWaiting: 'Esta muestra no tiene un desglose por categorías.',
+      previousBreakdown: tokens => `Último desglose · ${tokens} tokens`,
+      triggerInput: tokens => `Última entrada hacia el umbral · ${tokens} tokens`,
+      categories: {
+        system: 'Instrucciones del sistema', messages: 'Mensajes', tools: 'Herramientas',
+        mcpTools: 'Herramientas MCP', skills: 'Habilidades', plugins: 'Plugins',
+        subagents: 'Subagentes', other: 'Otros / sin clasificar',
+      },
       trackAria: 'Uso respecto al umbral del plugin',
       waitingData: 'Esperando datos de la conversación.',
-      compactHelpPrefix: 'Elige ',
+      compactHelpPrefix: 'Para compactar ahora, elige ',
       compactHelpSuffix: ' en el menú de barra del editor y envíalo.',
-      copyCompact: 'Copiar /compact',
       settingsAria: 'Ajustes de umbral',
       automaticLabel: 'Compactación nativa automática',
       enable: 'Activar',
       disable: 'Desactivar',
-      automaticIdle: 'Compacta conversaciones inscritas al quedar inactivo el turno.',
+      automaticIdle: 'Actívala para compactar al terminar el turno en conversaciones con umbral.',
       automaticWaiting: 'Esperando a que Antigravity inicie el proceso nativo.',
       automaticEnabled: 'Activado para conversaciones inscritas al finalizar un turno.',
       dialogLabel: 'Esta conversación',
@@ -366,7 +465,6 @@
       automaticTurnedOn: 'Compactación automática activada.',
       automaticTurnedOff: 'Compactación automática desactivada.',
       languageUpdated: 'Idioma actualizado.',
-      copiedCompact: 'Copiado. Pégalo en el editor, elige Compact y envíalo.',
       errors: {
         'Antigravity did not respond.': 'Antigravity no respondió.',
         'The action could not be completed.': 'No se pudo completar la acción.',
@@ -381,8 +479,6 @@
           'La configuración del proceso secundario de Antigravity no es válida.',
         'Autocompact Sidecar configuration is invalid.':
           'La configuración del proceso secundario de Autocompact no es válida.',
-        'Clipboard unavailable. Type /compact in the Antigravity composer.':
-          'Portapapeles no disponible. Escribe /compact en el editor de Antigravity.',
         'Choose whether to enable automatic compaction.':
           'Elige si quieres activar la compactación automática.',
         'Provide a threshold or clear it.': 'Indica un umbral o bórralo.',
@@ -413,6 +509,9 @@
   let localLanguage = 'auto';
   let activeLang = 'en';
   let format = new Intl.NumberFormat('en');
+  let categoriesFor = '';
+  let categoryRevision = '';
+  let windowRevision = '';
 
   function normalizeLocale(raw) {
     const lower = String(raw || '').trim().toLowerCase().replace(/_/g, '-');
@@ -442,17 +541,19 @@
     $('language').options[0].textContent = t.autoOption;
     $('refresh').textContent = t.refresh;
     $('meter').setAttribute('aria-label', t.meterAria);
+    $('usageLabel').textContent = t.contextUsage;
+    $('contextBar').setAttribute('aria-label', t.contextBarAria);
+    $('breakdownLabel').textContent = t.breakdownLabel;
     $('conversationLabel').textContent = t.conversationLabel;
     $('followActive').textContent = t.followActive;
     $('track').setAttribute('aria-label', t.trackAria);
     const strong = document.createElement('strong');
     strong.textContent = 'Compact';
-    $('compactHelpText').replaceChildren(
+    $('compactHelp').replaceChildren(
       document.createTextNode(t.compactHelpPrefix),
       strong,
       document.createTextNode(t.compactHelpSuffix),
     );
-    $('copy').textContent = t.copyCompact;
     $('settingsSection').setAttribute('aria-label', t.settingsAria);
     $('automaticLabel').textContent = t.automaticLabel;
     $('dialogLabel').textContent = t.dialogLabel;
@@ -473,7 +574,6 @@
     $('modelNote').textContent = t.modelNote;
     if (!state) {
       $('conversation').options[0].textContent = t.selectConversation;
-      $('threshold').textContent = t.contextUsage;
       $('distance').textContent = t.waitingData;
       $('automatic').textContent = t.enable;
       $('automaticStatus').textContent = t.automaticIdle;
@@ -522,9 +622,10 @@
     if (result?.isError) throw new Error(result.content?.[0]?.text || 'The action could not be completed.');
     return result?.structuredContent;
   }
-  function feedback(message = '', error = false) {
-    $('feedback').textContent = message;
-    $('feedback').toggleAttribute('data-error', error);
+  function feedback(message = '', error = false, target = 'feedback') {
+    const area = $(target);
+    area.textContent = message;
+    area.toggleAttribute('data-error', error);
   }
   function updateModelField() {
     const key = $('modelName').value.trim();
@@ -537,6 +638,114 @@
     if (!$('modelName').value && state.conversation.model) $('modelName').value = state.conversation.model;
     updateModelField();
   }
+  function categoryRow(label, tokens, category) {
+    const row = document.createElement('span');
+    row.className = 'category-row';
+    if (category) row.dataset.category = category;
+    const name = document.createElement('span');
+    name.className = 'category-label';
+    name.textContent = label;
+    const value = document.createElement('span');
+    value.className = 'category-value';
+    value.textContent = format.format(tokens);
+    row.append(name, value);
+    return row;
+  }
+
+  function renderCategories(context, t, hasSample) {
+    const groups = context?.groups ?? [];
+    const detail = $('breakdown');
+    const all = $('allGroups');
+    const sameConversation = categoriesFor === selected;
+    if (!sameConversation) detail.open = false;
+    const key = JSON.stringify([selected, activeLang, groups]);
+    if (categoryRevision !== key) {
+      const wasOpen = new Set(sameConversation
+        ? [...all.querySelectorAll('details[open]')].map(entry => entry.dataset.category) : []);
+      const focus = sameConversation ? document.activeElement?.closest('#allGroups details')?.dataset.category : null;
+      const top = [];
+      const list = groups.map((group, index) => {
+        const label = t.categories[group.id] ?? t.categories.other;
+        const row = categoryRow(label, group.tokens, group.id);
+        const item = document.createElement('li');
+        if (index < 3) {
+          const preview = document.createElement('li');
+          preview.append(row.cloneNode(true));
+          top.push(preview);
+        }
+        if (!group.items.length) {
+          item.append(row);
+          return item;
+        }
+        const category = document.createElement('details');
+        category.className = 'category-details';
+        category.dataset.category = group.id;
+        category.open = wasOpen.has(group.id);
+        const summary = document.createElement('summary');
+        summary.append(row);
+        const children = document.createElement('ul');
+        children.className = 'category-list category-items';
+        for (const entry of group.items) {
+          const child = document.createElement('li');
+          child.append(categoryRow(entry.name, entry.tokens));
+          children.append(child);
+        }
+        category.append(summary, children);
+        item.append(category);
+        return item;
+      });
+      $('topGroups').replaceChildren(...top);
+      all.replaceChildren(...list);
+      if (focus) {
+        const nextFocus = [...all.querySelectorAll('details')].find(entry => entry.dataset.category === focus);
+        nextFocus?.querySelector('summary')?.focus({ preventScroll: true });
+      }
+      categoriesFor = selected;
+      categoryRevision = key;
+    }
+    detail.hidden = !groups.length;
+    $('composition').hidden = !hasSample;
+    $('breakdownNote').hidden = groups.length > 0 && context.breakdownCurrent;
+    $('breakdownNote').textContent = groups.length
+      ? t.previousBreakdown(format.format(context.breakdownTokens)) : t.breakdownWaiting;
+  }
+
+  function renderContext(c, t) {
+    const context = c.contextWindow;
+    const used = context?.used ?? c.tokens;
+    const budget = context?.budget;
+    const bar = $('contextBar');
+    $('usageLabel').textContent = context || used === null ? t.contextUsage : t.latestInput;
+    $('usage').textContent = used === null ? '—' : format.format(used);
+    $('budget').hidden = used === null;
+    $('budget').textContent = budget ? t.budgetTokens(format.format(budget)) : 'tokens';
+    $('contextAvailable').hidden = !budget;
+    bar.hidden = !budget;
+    if (budget) {
+      const free = Math.max(0, budget - used);
+      const freePercent = new Intl.NumberFormat(t.intlLocale, { style: 'percent' }).format(free / budget);
+      $('contextAvailable').textContent = t.freeTokens(format.format(free), freePercent);
+      bar.setAttribute('aria-valuenow', String(Math.min(100, Math.round(100 * used / budget))));
+      bar.setAttribute('aria-valuetext', t.usageTokens(format.format(used)) + ' ' + $('budget').textContent);
+      const groups = context.breakdownCurrent && context.groups.length ? context.groups : [{ tokens: used }];
+      const key = JSON.stringify([budget, groups.map(group => [group.id, group.tokens])]);
+      if (windowRevision !== key) {
+        let room = 100;
+        bar.replaceChildren(...groups.map(group => {
+          const part = document.createElement('span');
+          const percent = Math.min(room, 100 * group.tokens / budget);
+          room -= percent;
+          part.className = 'context-segment';
+          if (group.id) part.dataset.category = group.id;
+          part.style.width = `${percent}%`;
+          return part;
+        }));
+        windowRevision = key;
+      }
+    }
+    renderCategories(context, t, used !== null);
+  }
+
   function render() {
     const t = dict();
     const matchesSelection = loadedConversation === selected;
@@ -546,9 +755,14 @@
     const limit = c.threshold;
     const due = Boolean(limit && used !== null && used >= limit);
     const percentage = limit && used !== null ? Math.min(100, Math.round(100 * used / limit)) : 0;
-    $('usage').textContent = used === null ? '—' : t.usageTokens(format.format(used));
+    renderContext(c, t);
+    $('threshold').hidden = !limit;
+    $('thresholdSection').toggleAttribute('data-measured', Boolean(limit && used !== null));
     $('threshold').textContent = limit
-      ? t.thresholdWithSource(format.format(limit), t.sources[c.source] || c.source) : t.contextUsage;
+      ? t.thresholdWithSource(format.format(limit), t.sources[c.source] || c.source) : '';
+    const distinctInput = Boolean(limit && used !== null && c.contextWindow && used !== c.contextWindow.used);
+    $('thresholdInput').hidden = !distinctInput;
+    $('thresholdInput').textContent = distinctInput ? t.triggerInput(format.format(used)) : '';
     $('track').hidden = !limit || used === null;
     $('track').setAttribute('aria-valuenow', String(percentage));
     $('fill').style.width = `${percentage}%`;
@@ -645,6 +859,7 @@
       const changedConversation = loadedConversation !== selected;
       loadedConversation = selected;
       if (includeConversations || changedConversation || labelChanged || prevLang !== activeLang) populateOptions();
+      if (changedConversation) feedback('', false, 'dialogFeedback');
       if (resetFields) updateFields();
       else if (changedConversation) $('dialogLimit').value = state.conversation.override ?? '';
       if (!background && $('feedback').hasAttribute('data-error')) feedback();
@@ -662,7 +877,8 @@
     $('conversation').disabled = true;
     $('followActive').disabled = true;
     $('language').disabled = true;
-    feedback(dict().savingThreshold);
+    const area = scope === 'conversation' ? 'dialogFeedback' : 'feedback';
+    feedback(dict().savingThreshold, false, area);
     try {
       state = await tool('set_autocompact_limit', {
         scope, key, tokens, followActive, conversationId: selected, includeConversations: false,
@@ -671,9 +887,9 @@
       if (scope === 'conversation') $('dialogLimit').value = state.conversation.override ?? '';
       if (scope === 'global') $('globalLimit').value = state.globalLimitTokens ?? '';
       if (scope === 'model') updateModelField();
-      feedback(tokens === null ? dict().thresholdCleared : dict().thresholdSaved);
+      feedback(tokens === null ? dict().thresholdCleared : dict().thresholdSaved, false, area);
     } catch (error) {
-      feedback(translateError(error.message), true);
+      feedback(translateError(error.message), true, area);
     } finally {
       saving = false;
       refreshing = false;
@@ -682,6 +898,12 @@
       if (followActive) refresh(false, false, true);
     }
   }
+  $('dialogLimit').addEventListener('input', () => feedback('', false, 'dialogFeedback'));
+  $('dialogLimit').addEventListener('invalid', event => {
+    event.preventDefault();
+    $('dialogLimit').focus();
+    feedback(translateError('Enter a whole number from 1 to 100,000,000 tokens.'), true, 'dialogFeedback');
+  });
   $('dialogForm').addEventListener('submit', event => {
     event.preventDefault();
     writeLimit('conversation', selected, $('dialogLimit').valueAsNumber);
@@ -783,14 +1005,6 @@
     refresh(false);
   });
   $('refresh').addEventListener('click', () => refresh(true, true));
-  $('copy').addEventListener('click', async () => {
-    try {
-      await tool('copy_compact_command', {});
-      feedback(dict().copiedCompact);
-    } catch (error) {
-      feedback(translateError(error.message), true);
-    }
-  });
   applyLocale();
   $('dialogForm').querySelectorAll('input, button').forEach(element => { element.disabled = true; });
   $('clearGlobal').disabled = $('clearModel').disabled = true;

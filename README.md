@@ -1,16 +1,30 @@
-# agy-autocompact
+<h1 align="left">agy-autocompact</h1>
 
-English · [简体中文](README.zh-CN.md) · [Español](README.es.md)
+<p align="left">
+  English · <a href="./README.zh-CN.md">简体中文</a> · <a href="./README.es.md">Español</a>
+</p>
 
-## If you use Antigravity too, I’m guessing you’ve wanted this for a while. It’s here.
+<h2 align="left">If you use Antigravity too, I’m guessing you’ve wanted this for a while. It’s here.</h2>
 
-**See your context usage and set your own threshold** right in the conversation sidebar.
+<p align="center"><strong>Now you can see where your context goes at a glance.</strong></p>
 
-Paste this into Antigravity to install.
+<p align="center">
+  <a href="./assets/readme/context-panel-en.png">
+    <img src="./assets/readme/context-panel-en.png" width="680" alt="Context overview and top three consumers on the left, expanded categories and per-tool usage on the right">
+  </a>
+  <br>
+  <sub>Overview on the left, breakdown on the right. Example data—click the image to enlarge.</sub>
+</p>
+
+Set a threshold with `/autocompact` and turn on automatic compaction. Once usage hits the line, the plugin waits for the current turn to finish, then runs native `/compact` for you. No need to keep watching the token count.
+
+## Let Antigravity install it
+
+Send it this:
 
 > Clone <https://github.com/NazukiMio/agy-autocompact>, run `./install.sh`, then open Autocompact from the conversation side panel’s `+` menu.
 
-Requires Antigravity Desktop and Python 3.10 or later.
+<sub>Requires Antigravity Desktop and Python 3.10 or later.</sub>
 
 <details>
 <summary>Install from a terminal</summary>
@@ -23,25 +37,31 @@ cd agy-autocompact
 
 </details>
 
-## Why use it?
+## What agy-autocompact does
 
-Antigravity already compacts in the background as conversations near the model’s context limit. Desktop settings don’t expose the trigger threshold. This plugin adds a visible meter and lets you choose when Antigravity runs native `/compact`. [How Antigravity compacts context](https://antigravity.google/docs/commands/compact/)
+Antigravity already compacts in the background when a conversation gets close to its context limit. The Desktop settings don’t have a control for when it kicks in, and usage is easy to miss. [Official compaction docs](https://antigravity.google/docs/commands/compact/)
 
-## Set your threshold
+We put usage in the sidebar. Right under the progress bar, you’ll see the top three items first. To trace usage down to a specific tool or skill, expand **Usage breakdown**. The panel separates how much context is left from how far you are from your own compaction threshold. Reading usage only inspects local data—it never triggers an extra model turn.
 
-1. Open a conversation and choose **+ → Autocompact** in the side pane. The panel follows the active conversation and shows the latest measured usage and the tokens remaining to your threshold.
-2. Enter a threshold under **This conversation** and click **Save**.
-3. Enable **Automatic native compaction** to run Compact once the threshold is reached and the conversation is idle. The plugin’s automatic trigger is off by default.
+## How to use it
 
-For future conversations, set **Default for new conversations**. Model thresholds override that default for conversations that inherit it. A conversation’s own threshold takes precedence. The panel supports English, Chinese and Spanish, with a language selector in the header.
+1. Click **+ → Autocompact** in the conversation sidebar, and the panel automatically picks up the active conversation.
+2. Enter and save a threshold under **This conversation**, or send `/autocompact [TOKENS]` directly in the chat.
+3. Turn on **Automatic native compaction**, and agy-autocompact will start compaction automatically when the limit is reached. This toggle is off by default.
 
-Usage monitoring reads local data and makes no model requests. The [native Compact command](https://antigravity.google/docs/commands/compact/) creates the checkpoint. Automatic triggering was verified on Antigravity Desktop 2.38.0.
+| Command | What happens |
+| --- | --- |
+| `/autocompact 200k` | Sets this conversation’s threshold to 200,000 tokens |
+| `/autocompact status` | Shows the latest model input usage and current threshold |
+| `/autocompact reset` | Clears this conversation’s custom threshold |
+
+Set the global **Default for new conversations** to automatically apply the same threshold to future conversations. This won’t interfere with a conversation’s own custom threshold. Conversations that inherit the default can still be fine-tuned per model. A threshold set for an individual conversation overrides the global setting. You can switch the panel language at the top anytime (currently supports English, Chinese, and Spanish).
 
 <details>
 <summary>Implementation references and credits</summary>
 
-- Structured `/compact` submission was informed by [AntiGem](https://github.com/antigem/antigem/releases/tag/v2.0.6). Local language-server RPC integration drew on the [Antigravity Mobile protocol notes](https://github.com/GHSaiMo/antigravity-mobile/blob/main/docs/ls_rpc_integration_notes.md).
-- [Context Lens](https://github.com/danilofaugusto/context-lens) helped identify usage data in local transcripts. [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) inspired the side-panel monitoring experience.
-- Active-conversation tracking uses host metadata from MCP tool calls, verified on Antigravity Desktop 2.38.0.
+- [AntiGem](https://github.com/antigem/antigem/releases/tag/v2.0.6) informed structured `/compact` submission. [Antigravity Mobile’s protocol notes](https://github.com/GHSaiMo/antigravity-mobile/blob/main/docs/ls_rpc_integration_notes.md) informed local RPC integration.
+- [Context Lens](https://github.com/danilofaugusto/context-lens) helped identify usage data in local transcripts. [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) inspired sidebar monitoring.
+- The native breakdown draws on [Magpie’s local storage investigation](https://github.com/yetone/magpie/issues/6022). Automatic compaction and active-conversation tracking were verified on Antigravity Desktop 2.38.0.
 
 </details>

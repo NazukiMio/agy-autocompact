@@ -1,16 +1,34 @@
-# agy-autocompact
+<h1 align="left">agy-autocompact</h1>
 
-[English](README.md) · 简体中文 · [Español](README.es.md)
+<p align="left">
+  <a href="./README.md">English</a> · 简体中文 · <a href="./README.es.md">Español</a>
+</p>
 
-## 如果你也在用Antigravity，我猜你想要这个很久了，现在它来了
+<h2 align="left">如果你也在用Antigravity，我猜你想要这个很久了，现在它来了</h2>
 
-**在侧栏看用量、自己设阈值**，一眼知道离下次压缩还有多远。
+<p align="center"><strong>现在你一眼就可以看到上下文用在哪里了</strong></p>
 
-把下面这句话发给 Antigravity 就能安装。
+<p align="center">
+  <a href="./assets/readme/context-panel-zh.png">
+    <img src="./assets/readme/context-panel-zh.png" width="680" alt="左侧是上下文总览和占用最多的三项，右侧是展开后的分类和单个工具用量">
+  </a>
+  <br>
+  <sub>左图为总览，右图为明细。示例数据，点击图片可放大查看。</sub>
+</p>
+
+用 `/autocompact` 设好阈值，再打开自动压缩。用量到线后，插件会等这轮结束，再替你运行原生 `/compact`。不用一直盯着 token 数了。
+
+像这样：
+
+![Screenshot 2026-12-07 at 16.52.46](/Users/nazukimio/Library/Application Support/typora-user-images/Screenshot 2026-12-07 at 16.52.46.png)
+
+## 让 Antigravity 自己装
+
+发给它：
 
 > 请克隆 <https://github.com/NazukiMio/agy-autocompact>，运行 `./install.sh`，然后从对话侧栏的 `+` 菜单打开 Autocompact。
 
-需要 Antigravity 桌面版和 Python 3.10 或更新版本。
+<sub>需要 Antigravity 桌面版和 Python 3.10 或更新版本。</sub>
 
 <details>
 <summary>用终端安装</summary>
@@ -23,25 +41,31 @@ cd agy-autocompact
 
 </details>
 
-## 为什么用它？
+## agy-autocompact 做了什么
 
-Antigravity 本来就会在对话接近模型上下文上限时在后台自动压缩，桌面设置里没有可调的触发阈值。这个插件补上可见用量和可调阈值，到点调用原生 `/compact`。[官方压缩说明](https://antigravity.google/docs/commands/compact/)
+Antigravity 本来就会在对话快到上下文上限时后台压缩。桌面设置里没地方调触发阈值，用量也不太好找。 [官方压缩说明](https://antigravity.google/docs/commands/compact/)
 
-## 设置阈值
+我们把用量放到了侧栏。进度条下先看占用最多的三项。想追到具体工具或技能，就展开 **用量明细**。上下文剩余多少、离你设的压缩阈值还有多远，面板分开显示。看用量只读本地数据，不会多跑一轮模型。
 
-1. 打开一条对话，从侧栏选择 **+ → Autocompact**。面板自动跟随当前对话，显示最近一次测得的用量和距离阈值还差多少 token。
-2. 在 **当前对话** 中输入阈值并点击 **保存**。
-3. 开启 **自动原生压缩**。用量达到阈值且对话空闲时，插件会触发原生 Compact。这个开关默认关闭。
+## 怎么用
 
-想让之后新建的对话自动继承，设置 **新对话默认阈值**。模型专属阈值覆盖继承来的默认值。单独为对话设定的阈值优先。面板支持简体中文、英语和西班牙语，可从顶部切换。
+1. 在对话侧栏点 **+ → Autocompact**，面板会自动拾取当前对话。
+2. 在 **当前对话** 填好阈值并保存，或直接在聊天框里发 `/autocompact [TOKENS]`。
+3. 开启 **自动原生压缩**，agy-autocompact 就会在触及限制时自动启动压缩。这个开关默认关闭。
 
-监测只读取本地数据，不会额外调用模型。[原生 Compact](https://antigravity.google/docs/commands/compact/) 负责生成 Checkpoint。自动触发已在 Antigravity Desktop 2.38.0 上验证。
+| 命令 | 会发生什么 |
+| --- | --- |
+| `/autocompact 200k` | 把当前对话的阈值设为 200,000 tokens |
+| `/autocompact status` | 看最近一次模型输入用量和当前阈值 |
+| `/autocompact reset` | 清除当前对话单独设定的阈值 |
+
+设置全局的 **新对话默认阈值**，可以给之后的新对话自动应用同一个阈值。这不会干扰对话本身的自定义阈值。继承默认值的对话依然可以按模型微调。单独为对话设定的值会覆盖全局设置。面板语言随时可以在顶部切换（目前已支持英文、中文和西班牙语）。
 
 <details>
 <summary>实现参考与致谢</summary>
 
-- 原生 `/compact` 的结构化提交参考了 [AntiGem](https://github.com/antigem/antigem/releases/tag/v2.0.6)。本地语言服务的 RPC 接入参考了 [Antigravity Mobile 的协议笔记](https://github.com/GHSaiMo/antigravity-mobile/blob/main/docs/ls_rpc_integration_notes.md)。
-- 本地转录用量的调研参考了 [Context Lens](https://github.com/danilofaugusto/context-lens)。侧栏用量监测体验受 [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) 启发。
-- 当前对话跟随使用宿主附在 MCP 工具调用上的元数据，已在 Antigravity Desktop 2.38.0 上验证。
+- 原生 `/compact` 的结构化提交参考了 [AntiGem](https://github.com/antigem/antigem/releases/tag/v2.0.6)，本地 RPC 接入参考了 [Antigravity Mobile 的协议笔记](https://github.com/GHSaiMo/antigravity-mobile/blob/main/docs/ls_rpc_integration_notes.md)。
+- 读取本地转录用量参考了 [Context Lens](https://github.com/danilofaugusto/context-lens)，侧栏监测体验受 [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) 启发。
+- 原生 token 分类读取参考了 [Magpie 的本地存储格式调查](https://github.com/yetone/magpie/issues/6022)。自动压缩和当前对话跟随已在 Antigravity Desktop 2.38.0 上验证。
 
 </details>

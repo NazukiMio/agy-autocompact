@@ -226,7 +226,6 @@ class AutocompactTests(unittest.TestCase):
                 "set_autocompact_automatic",
                 "set_autocompact_language",
                 "open_autocompact_settings",
-                "copy_compact_command",
             },
         )
         self.assertEqual(names["get_autocompact_state"]["_meta"]["ui"]["visibility"], ["app"])
@@ -235,6 +234,8 @@ class AutocompactTests(unittest.TestCase):
         ][0]
         self.assertIn('role="progressbar"', resource["text"])
         self.assertIn('id="language"', resource["text"])
+        self.assertIn('id="compactHelp"', resource["text"])
+        self.assertNotIn('id="copy"', resource["text"])
         self.assertIn("简体中文", resource["text"])
         self.assertIn("Español", resource["text"])
         self.assertNotIn("ui/message", resource["text"])
@@ -323,6 +324,83 @@ class AutocompactTests(unittest.TestCase):
         )
         self.assertIn("error", stale)
         self.assertIsNone(self._state("other")["conversation"]["override"])
+
+    def test_panel_reads_native_context_without_changing_trigger_usage(self) -> None:
+        def varint(value: int) -> bytes:
+            encoded = bytearray()
+            while value >= 128:
+                encoded.append((value & 127) | 128)
+                value >>= 7
+            encoded.append(value)
+            return bytes(encoded)
+
+        def field(number: int, value: int | bytes) -> bytes:
+            if isinstance(value, int):
+                return varint(number << 3) + varint(value)
+            return varint((number << 3) | 2) + varint(len(value)) + value
+
+        def sample(used: int, checkpoint: int, breakdown: bytes = b"") -> bytes:
+            window = field(1, used) + field(4, 512_000)
+            if breakdown:
+                window += field(3, breakdown)
+            start = field(2, checkpoint) + field(10, window)
+            return field(1, field(9, start))
+
+        def group(name: bytes, tokens: int, child: bytes) -> bytes:
+            item = field(1, child) + field(3, tokens)
+            return field(1, field(1, name) + field(4, tokens) + field(5, item))
+
+        self._hook("SessionStart", "demo")
+        self._append({"step_index": 1, "type": "PLANNER_RESPONSE", "input_tokens": 25_000})
+        self._settings("conversation", "demo", 40_000)
+        app_data = self.root / "antigravity"
+        directory = app_data / "conversations"
+        directory.mkdir(parents=True)
+        self.environment["ANTIGRAVITY_APP_DATA_DIR"] = str(app_data)
+        database = directory / "demo.db"
+        groups = (
+            field(2, 35_000)
+            + group(b"Tools", 20_000, b"example_tool")
+            + group(b"Chat Messages", 12_000, b"private message preview")
+        )
+        with closing(sqlite3.connect(database)) as db:
+            db.execute("CREATE TABLE gen_metadata (idx INTEGER PRIMARY KEY, data BLOB)")
+            db.execute("INSERT INTO gen_metadata VALUES (?, ?)", (1, sample(35_000, 1, groups)))
+            db.commit()
+            state = self._state()["conversation"]
+            self.assertEqual(state["tokens"], 25_000)
+            self.assertEqual(state["threshold"], 40_000)
+            context = state["contextWindow"]
+            self.assertEqual(context["used"], 35_000)
+            self.assertEqual(context["budget"], 512_000)
+            self.assertTrue(context["breakdownCurrent"])
+            self.assertEqual(
+                context["groups"],
+                [
+                    {
+                        "id": "tools",
+                        "tokens": 20_000,
+                        "items": [
+                            {"name": "example_tool", "tokens": 20_000},
+                        ],
+                    },
+                    {"id": "messages", "tokens": 12_000, "items": []},
+                    {"id": "other", "tokens": 3_000, "items": []},
+                ],
+            )
+            db.execute("INSERT INTO gen_metadata VALUES (?, ?)", (2, sample(36_000, 1)))
+            db.commit()
+            context = self._state()["conversation"]["contextWindow"]
+            self.assertEqual((context["used"], context["breakdownTokens"]), (36_000, 35_000))
+            self.assertFalse(context["breakdownCurrent"])
+            db.execute("INSERT INTO gen_metadata VALUES (?, ?)", (3, sample(18_000, 2)))
+            db.commit()
+            context = self._state()["conversation"]["contextWindow"]
+            self.assertEqual(context["used"], 18_000)
+            self.assertEqual(context["groups"], [])
+
+        self._append({"step_index": 2, "type": "CHECKPOINT", "status": "DONE"})
+        self.assertIsNone(self._state()["conversation"]["contextWindow"])
 
     def test_idle_automatic_compact_submits_only_once_until_usage_falls(self) -> None:
         self._settings("conversation", "demo", 22_000)

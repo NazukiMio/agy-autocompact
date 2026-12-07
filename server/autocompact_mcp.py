@@ -5,8 +5,6 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -52,6 +50,7 @@ def _configure_sidecar(enabled: bool) -> None:
 
 
 def _panel_state(arguments: dict[str, Any], active_id: str) -> dict[str, Any]:
+    from lib.context_window import read_context_window
     from lib.conversation_names import app_data_dir, conversation_names
     from lib.store import (
         conversation_record,
@@ -80,6 +79,11 @@ def _panel_state(arguments: dict[str, Any], active_id: str) -> dict[str, Any]:
                 transcript = str(path)
                 break
     usage = read_usage(transcript)
+    context = (
+        read_context_window(app_data / "conversations" / f"{cid}.db")
+        if cid and app_data is not None and not usage.compacted
+        else None
+    )
     model = usage.model or str(row.get("model") or "")
     limit, source = resolve_limit(settings, cid, model, row.get("enrollment"))
     state: dict[str, Any] = {
@@ -91,6 +95,7 @@ def _panel_state(arguments: dict[str, Any], active_id: str) -> dict[str, Any]:
         "conversation": {
             "model": model,
             "tokens": usage.tokens,
+            "contextWindow": context,
             "compacted": usage.compacted,
             "threshold": limit,
             "source": source,
@@ -203,12 +208,6 @@ def _tools() -> list[dict[str, Any]]:
             },
             "_meta": app_only,
         },
-        {
-            "name": "copy_compact_command",
-            "description": "Copy the native /compact command to the local clipboard.",
-            "inputSchema": {"type": "object", "properties": {}},
-            "_meta": app_only,
-        },
     ]
 
 
@@ -217,15 +216,6 @@ def _call_tool(name: str, arguments: dict[str, Any], active_id: str) -> dict[str
 
     if name == "open_autocompact_settings":
         return {"content": [{"type": "text", "text": "Opened Autocompact Settings."}]}
-    if name == "copy_compact_command":
-        clipboard = shutil.which("pbcopy") or shutil.which("wl-copy") or shutil.which("xclip")
-        if clipboard is None:
-            raise ValueError("Clipboard unavailable. Type /compact in the Antigravity composer.")
-        command = [clipboard]
-        if Path(clipboard).name == "xclip":
-            command.extend(["-selection", "clipboard"])
-        subprocess.run(command, input="/compact", text=True, check=True, timeout=3)
-        return {"content": [{"type": "text", "text": "Copied /compact."}]}
     if name == "set_autocompact_automatic":
         enabled = arguments.get("enabled")
         if not isinstance(enabled, bool):
@@ -317,7 +307,7 @@ def _handle_request(request: dict[str, Any]) -> dict[str, Any] | None:
                 "error": {"code": -32601, "message": "Method or resource unavailable."},
             }
         return {**response, "result": result}
-    except (ValueError, TypeError, OSError, subprocess.SubprocessError) as exc:
+    except (ValueError, TypeError, OSError) as exc:
         return {**response, "error": {"code": -32603, "message": str(exc)}}
 
 
